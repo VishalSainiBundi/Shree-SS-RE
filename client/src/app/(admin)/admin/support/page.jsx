@@ -1,0 +1,54 @@
+﻿"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { axiosApiInstance } from "@/helper/helper";
+
+export default function AdminSupportPage() {
+  const [tickets, setTickets] = useState([]), [selectedId, setSelectedId] = useState(""), [draft, setDraft] = useState(""), [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const knownTicketIds = useRef(null);
+  const config = () => ({ headers: { Authorization: `Bearer ${sessionStorage.getItem("adminSessionToken") || ""}` } });
+  const loadTickets = useCallback(async () => { try { const response = await axiosApiInstance.get("support/admin/tickets", config()); const nextTickets = response.data.tickets || []; setTickets(nextTickets); if (knownTicketIds.current) { const newCount = nextTickets.filter((ticket) => !knownTicketIds.current.has(ticket.ticketId)).length; if (newCount > 0) setNotice(`${newCount} new support ${newCount === 1 ? "issue" : "issues"} received.`); } knownTicketIds.current = new Set(nextTickets.map((ticket) => ticket.ticketId)); setSelectedId((current) => current && nextTickets.some((ticket) => ticket.ticketId === current) ? current : nextTickets[0]?.ticketId || ""); setError(""); } catch (err) { setError(err.response?.data?.message || "Could not load support issues."); } finally { setLoading(false); } }, []);
+  useEffect(() => { loadTickets(); const timer = setInterval(loadTickets, 20000); return () => clearInterval(timer); }, [loadTickets]);
+  const selected = tickets.find((ticket) => ticket.ticketId === selectedId);
+  async function sendReply(event) { event.preventDefault(); if (!selected || !draft.trim()) return; setSaving(true); setError(""); setNotice(""); try { await axiosApiInstance.post(`support/admin/tickets/${selected.ticketId}/reply`, { reply: draft.trim() }, config()); setDraft(""); setNotice("Reply sent and issue resolved."); await loadTickets(); } catch (err) { setError(err.response?.data?.message || "Could not send this reply."); } finally { setSaving(false); } }
+  const issuePreview = (ticket) => {
+    if (ticket.issue?.trim()) return ticket.issue.trim();
+    const email = ticket.email?.trim().toLowerCase();
+    const customerName = ticket.name?.trim().toLowerCase();
+    const customerMessages = (ticket.messages || []).filter((message) => {
+      if (message.role !== "user" || typeof message.text !== "string") return false;
+      const text = message.text.trim().toLowerCase();
+      return text && text !== customerName && !text.includes(email || "__no_email__");
+    });
+    return customerMessages.at(-1)?.text || "Customer did not provide a separate issue description.";
+  };
+  const dateLabel = (date) => date ? new Date(date).toLocaleString() : "Unavailable";
+  async function closeIssue() {
+    if (!selected || selected.status !== "open") return;
+    setSaving(true); setError(""); setNotice("");
+    try { await axiosApiInstance.post(`support/admin/tickets/${selected.ticketId}/close`, {}, config()); setNotice("Support issue closed."); await loadTickets(); }
+    catch (err) { setError(err.response?.data?.message || "Could not close this issue."); }
+    finally { setSaving(false); }
+  }
+  async function deleteIssue() {
+    if (!selected || !window.confirm(`Delete the support issue from ${selected.name}? This cannot be undone.`)) return;
+    setSaving(true); setError(""); setNotice("");
+    try { await axiosApiInstance.delete(`support/admin/tickets/${selected.ticketId}`, config()); setNotice("Support issue deleted."); setSelectedId(""); await loadTickets(); }
+    catch (err) { setError(err.response?.data?.message || "Could not delete this issue."); }
+    finally { setSaving(false); }
+  }
+
+  return <main className="min-h-screen min-w-0 bg-[#10141d] px-4 pb-10 pt-24 text-[#f6f2e9] sm:px-6 sm:pt-28 lg:px-9 lg:pt-10"><div className="mx-auto max-w-[1500px]"><header className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[#c9aa70]/20 pb-6"><div><div className="mb-3 flex items-center gap-3"><span className="h-px w-8 bg-[#c9aa70]"/><p className="text-xs font-semibold uppercase tracking-[0.32em] text-[#d4b77c]">Customer care</p></div><h1 className="font-serif text-3xl font-semibold tracking-wide text-[#fffaf0] sm:text-4xl">Support concierge</h1><p className="mt-2 text-sm text-[#a8a39a]">Personal assistance for every customer conversation.</p></div><button onClick={loadTickets} className="rounded-lg border border-[#c9aa70]/40 bg-[#c9aa70]/10 px-5 py-3 text-sm font-semibold tracking-wide text-[#f0d8a7] transition hover:bg-[#c9aa70]/20">Refresh inbox</button></header>
+    {error && <p role="alert" className="mb-5 rounded-xl border border-rose-400/30 bg-rose-950/40 p-4 text-rose-200">{error}</p>}{notice && <p role="status" aria-live="polite" className="mb-5 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.08] p-4 text-emerald-200">{notice}</p>}
+    {loading ? <p className="rounded-2xl border border-white/10 bg-[#171c26] p-6 text-[#b5afa2]">Loading support conversations…</p> : <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.55fr)]"><section aria-label="Support issues" className="min-w-0"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#d8d0c0]">Inbox</h2><span className="rounded-full border border-[#c9aa70]/25 px-3 py-1 text-xs text-[#d4b77c]">{tickets.length} {tickets.length === 1 ? "conversation" : "conversations"}</span></div><div className="max-h-[72vh] space-y-3 overflow-y-auto pr-1">{tickets.length === 0 ? <p className="rounded-2xl border border-white/10 bg-[#171c26] p-6 text-sm text-[#a8a39a]">No support issues yet.</p> : tickets.map((ticket) => <button key={ticket.ticketId} onClick={() => { setSelectedId(ticket.ticketId); setDraft(""); }} aria-pressed={selectedId === ticket.ticketId} className={`w-full min-w-0 rounded-2xl border p-4 text-left transition ${selectedId === ticket.ticketId ? "border-[#d4b77c]/70 bg-[#26251f] shadow-[0_10px_35px_rgba(0,0,0,0.22)]" : "border-white/[0.08] bg-[#171c26] hover:border-[#c9aa70]/40 hover:bg-[#1c222e]"}`}><div className="flex flex-wrap items-center justify-between gap-2"><b className="break-words text-[15px] text-[#fffaf0]">{ticket.name}</b><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${ticket.status === "open" ? "bg-amber-300/10 text-[#e5c47d]" : "bg-emerald-300/10 text-emerald-300"}`}>{ticket.status}</span></div><p className="mt-1 break-all text-xs text-[#aaa59c]">{ticket.email}</p><p className="mt-2 inline-flex rounded-full border border-[#c9aa70]/20 bg-[#c9aa70]/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#d4b77c]">{ticket.customerType || "Guest"}</p><p className="mt-3 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#ddd8cc]">{issuePreview(ticket)}</p><p className="mt-3 border-t border-white/[0.07] pt-3 text-[11px] text-[#938e84]">Due {dateLabel(ticket.dueAt)}</p></button>)}</div></section>
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#c9aa70]/20 bg-[#171c26] shadow-[0_20px_60px_rgba(0,0,0,0.2)]">{!selected ? <div className="flex min-h-72 items-center justify-center p-8 text-center text-sm text-[#a8a39a]">Select a conversation to review the customer’s issue.</div> : <><div className="border-b border-white/[0.08] bg-gradient-to-r from-[#1d222b] to-[#191e27] px-5 py-5 sm:px-7"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c9aa70]">Support issue</p><h2 className="break-words font-serif text-2xl text-[#fffaf0]">{selected.name}</h2><p className="mt-1 break-all text-sm text-[#aaa59c]">{selected.email}</p><span className="mt-3 inline-flex rounded-full border border-[#c9aa70]/25 bg-[#c9aa70]/[0.07] px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#e0c991]">{selected.customerType || "Guest"}</span></div><span className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest ${selected.status === "open" ? "bg-amber-300/10 text-[#e5c47d]" : "bg-emerald-300/10 text-emerald-300"}`}>{selected.status}</span><div className="flex flex-wrap gap-2">{selected.status === "open" && <button type="button" onClick={closeIssue} disabled={saving} className="rounded-lg border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/10 disabled:opacity-50">Close issue</button>}<button type="button" onClick={deleteIssue} disabled={saving} className="rounded-lg border border-rose-400/30 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/10 disabled:opacity-50">Delete</button></div></div><p className="mt-4 text-xs text-[#918c82]">{selected.language} <span className="px-2 text-[#635f56]">·</span> Submitted {dateLabel(selected.createdAt)}</p></div><div className="border-b border-white/[0.06] bg-[#c9aa70]/[0.04] px-4 py-3 sm:px-7"><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#d4b77c]">Customer issue</p><p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#f0ede6]">{issuePreview(selected)}</p></div>{selected.adminReply && <div className="mx-4 mt-4 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.07] p-4 sm:mx-7"><p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">Admin reply</p><p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#e4eee7]">{selected.adminReply}</p></div>}{selected.status === "open" && <form onSubmit={sendReply} className="border-t border-white/[0.08] bg-[#171c26] p-4 sm:p-6"><label htmlFor="admin-reply" className="mb-2 block text-xs font-semibold uppercase tracking-[0.15em] text-[#d8d0c0]">Your response</label><textarea id="admin-reply" rows={4} maxLength={4000} required value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a thoughtful reply to the customer…" className="w-full resize-y rounded-xl border border-white/10 bg-[#10141d] p-4 text-sm leading-6 text-[#f6f2e9] placeholder:text-[#77756f] outline-none transition focus:border-[#c9aa70]/60 focus:ring-2 focus:ring-[#c9aa70]/10"/><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-[#817d74]">Sending your reply will resolve this issue.</span><button disabled={saving} className="rounded-lg bg-gradient-to-r from-[#d9bd82] to-[#b99559] px-5 py-3 text-sm font-bold text-[#19170f] shadow-lg shadow-black/20 transition hover:brightness-110 disabled:opacity-60">{saving ? "Sending…" : "Send reply & resolve"}</button></div></form>}</>}</section>
+    </div>}</div></main>;
+}
+
+
+
+
+
+
+
+
+
