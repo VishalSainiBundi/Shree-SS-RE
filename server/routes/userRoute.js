@@ -1,5 +1,6 @@
 const express=require("express")
 const { requireAdmin, requireClientSession, optionalClientSession, requireAuthenticatedUser, optionalAdmin } = require("../helper/adminSession")
+const enquiryRateLimit = require("../middelwear/enquiryRateLimit")
 
 const {status, getUser, getUserAll, getAuthenticatedProfile, login, verifyAdminLogin, requestPasswordReset, resetPassword, register,changePassword, userdelete,addAddress,updateAddress,deleteAddress, edituser, verify, resendOtp, visit_user, getAgentVisits, getOwnerVisits, send_contact_email}=require("../controllers/userController");
 
@@ -23,7 +24,7 @@ UserRouter.post("/resend-otp",resendOtp)
 UserRouter.post("/bookvisit", optionalClientSession, visit_user)
 UserRouter.get("/agent-visits/:email", requireAuthenticatedUser, getAgentVisits)
 UserRouter.get("/owner-visits/:email", requireAuthenticatedUser, getOwnerVisits)
-UserRouter.post("/send-email", requireClientSession, send_contact_email)
+UserRouter.post("/send-email", enquiryRateLimit, optionalClientSession, send_contact_email)
 
 UserRouter.patch("/status/:id",requireAdmin,status)
 

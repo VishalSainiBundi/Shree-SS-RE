@@ -13,6 +13,7 @@ export default function EmailForm() {
   const user = useSelector((state) => state.user.user);
   const status = useSelector((state) => state.user.status);
   const messageRef = useRef(null);
+  const submissionIdRef = useRef(`${Date.now()}_${Math.random().toString(36).slice(2)}`);
 
   const goToLogin = () => {
     notify("Please log in with your Client account to send a message.", 1);
@@ -34,11 +35,13 @@ export default function EmailForm() {
       const response = await axiosApiInstance.post("/user/send-email", {
         message: messageRef.current.value,
         agentId,
+        submissionId: submissionIdRef.current,
       }, {
         headers: { Authorization: `Bearer ${sessionToken}` },
       });
-      notify(response.data.message || "Message sent successfully.", 0);
+      notify(response.data.notificationMessage || response.data.message || "Message sent successfully.", 0);
       messageRef.current.value = "";
+      submissionIdRef.current = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     } catch (error) {
       if (error.response?.status === 401 || error.response?.status === 403) {
         goToLogin();

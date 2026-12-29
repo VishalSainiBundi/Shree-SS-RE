@@ -8,6 +8,8 @@ const bcryptjs = require("bcryptjs")
 const crypto = require("crypto")
 const { createAdminSessionToken, createUserSessionToken } = require("../helper/adminSession")
 const { sendVerification, sendWelcomeEmail, sendVisitBookedEmail, sendContactEmail, sendAccountStatusEmail, sendPasswordResetEmail } = require("../middelwear/Email");
+const EnquiryModel = require("../models/enquiryModel");
+const { sendEnquiryEmails, emailPattern } = require("../middelwear/EnquiryEmail");
 
 const passwordsMatch = async (password, storedPassword) => {
     try {
@@ -880,22 +882,50 @@ const getOwnerVisits = async (req, res) => {
 
 
 const send_contact_email = async (req, res) => {
-  const { message: body, agentId } = req.body;
-  const { name, email } = req.authenticatedClient;
-  if (!body || !body.trim()) {
-    return res.status(400).json({ message: "A message is required." });
-  }
+  try {
+    const client = req.authenticatedClient;
+    const body = req.body || {};
+    const name = String(body.name || client?.name || "").trim();
+    const email = String(body.email || client?.email || "").trim().toLowerCase();
+    const phone = String(body.phone || "").trim();
+    const property = String(body.property || "").trim();
+    const message = String(body.message || "").trim();
+    const submissionId = String(body.submissionId || "").trim();
+    if (!name || name.length > 120) return res.status(400).json({ message: "Enter a name (up to 120 characters)." });
+    if (!emailPattern.test(email) || email.length > 254) return res.status(400).json({ message: "Enter a valid email address." });
+    if (phone.length > 40 || !/^[+()\d.\-\s]*$/.test(phone)) return res.status(400).json({ message: "Enter a valid phone number." });
+    if (property.length > 200) return res.status(400).json({ message: "Property details are too long." });
+    if (!message || message.length > 5000) return res.status(400).json({ message: "Enter an enquiry message (up to 5000 characters)." });
+    if (!/^[a-zA-Z0-9_-]{16,100}$/.test(submissionId)) return res.status(400).json({ message: "Please refresh the page and submit your enquiry again." });
 
-  const agent = agentId ? await Usermodel.findOne({ _id: agentId, type: "Agent", status: true }).select("email") : null;
-  if (agentId && !agent) {
-    return res.status(404).json({ message: "Selected agent was not found." });
-  }
+    const result = await EnquiryModel.findOneAndUpdate(
+      { submissionId },
+      { $setOnInsert: { submissionId, name, email, phone, property, message } },
+      { upsert: true, new: true, setDefaultsOnInsert: true, includeResultMetadata: true },
+    );
+    const created = !result.lastErrorObject?.updatedExisting;
+    if (!created) return res.status(200).json({ message: "Your enquiry has already been received. Email requests were not repeated." });
 
-  const result = await sendContactEmail({ name, email, message: body, recipient: agent?.email });
-  if (!result.success) {
-    return res.status(500).json({ message: "Unable to send your message." });
+    let emailStatus;
+    try {
+      emailStatus = await sendEnquiryEmails({ name, email, phone, property, message });
+    } catch (error) {
+      console.error("Enquiry email setup failed:", error.message);
+      emailStatus = { admin: { status: "failed" }, customer: { status: "failed" } };
+    }
+    return res.status(201).json({
+      message: "Your enquiry has been received.",
+      emailStatus,
+      notificationMessage: emailStatus.admin.status === "failed"
+        ? "Your enquiry was saved, but we could not submit the admin notification email."
+        : emailStatus.customer.status === "not_sent"
+          ? "Your enquiry was saved. Customer confirmation email requires a verified sender domain."
+          : "Your enquiry was saved. Email requests may be accepted by the provider, but delivery is not confirmed.",
+    });
+  } catch (error) {
+    console.error("Enquiry submission failed:", error?.code || error?.name || "database_error");
+    if (error?.code === 11000) return res.status(200).json({ message: "Your enquiry has already been received." });
+    return res.status(500).json({ message: "We could not save your enquiry. Please try again." });
   }
-
-  return res.status(200).json({ message: "Your message has been sent." });
 };
 module.exports = {visit_user, getAgentVisits, getOwnerVisits, send_contact_email, login, verifyAdminLogin, requestPasswordReset, resetPassword, verify, resendOtp, edituser, register, getUser, getUserAll, getAuthenticatedProfile, changePassword, userdelete, addAddress, updateAddress, deleteAddress, status }
