@@ -8,6 +8,7 @@ const { requireAdmin } = require("../helper/adminSession");
 
 const supportRoute = express.Router();
 const languageNames = { en: "English", hi: "Hindi", hinglish: "Hinglish (Hindi written in Latin letters, with natural English where useful)" };
+const isDisabledAccountQuestion = (text) => /account.{0,20}(?:disable|deactivat|suspend|block)|(?:disable|deactivat|suspend|block).{0,20}account|\u0905\u0915\u093e\u0909\u0902\u091f.{0,20}(?:\u092c\u0902\u0926|\u0921\u093f\u0938\u0947\u092c\u0932)|(?:\u092c\u0902\u0926|\u0921\u093f\u0938\u0947\u092c\u0932).{0,20}\u0905\u0915\u093e\u0909\u0902\u091f/i.test(text);
 
 function getBasicSupportReply(message, language) {
   const text = message.toLowerCase();
@@ -27,6 +28,11 @@ function getBasicSupportReply(message, language) {
     if (language === "hi") return "लॉग इन करने के लिए Login चुनें, अपना registered email और password भरें, फिर submit करें। अभी registration किया है तो पहले ईमेल पर आया verification code दर्ज करें। Password स्वीकार न हो तो सही account email जाँचें।";
     return "Login ke liye **Login** par jaakar registered email aur password enter karke submit karein. Naya account banaya hai to pehle email par aaya verification code confirm karein. Password accept na ho to account wala sahi email check karein.";
   }
+  if (isDisabledAccountQuestion(text)) {
+    if (language === "en") return "Sorry your account is disabled. Please contact our admin team to check the account status. I can’t reactivate an account from this chat. Choose ‘Contact admin’ below and send the email linked to your account; never share your password or OTP.";
+    if (language === "hi") return "माफ़ कीजिए, आपका account disabled है। Account status जाँचने के लिए admin team से संपर्क करें। मैं इस chat से account चालू नहीं कर सकता। नीचे ‘Contact admin’ चुनें और account वाला email दें; password या OTP साझा न करें।";
+    return "Sorry, aapka account disabled hai. Status check karne ke liye admin team se contact karein. Main chat se account reactivate nahi kar sakta. Neeche ‘Contact admin’ choose karke account wala email bhejein; password ya OTP share na karein.";
+  }
   if (/property|ghar|\u092e\u0915\u093E\u0928|\u092A\u094D\u0930\u0949\u092A\u0930\u094D\u091F\u0940|\u0938\u0902\u092A\u0924\u094D\u0924\u093F/.test(text)) {
     if (language === "en") return "Open Buy or the property listings to browse available homes. Use the listing details to review location, price, and features. Tell me your preferred city, budget, and property type and I can guide you to the right filters.";
     if (language === "hi") return "उपलब्ध घर देखने के लिए Buy या property listings खोलें। Listing में location, price और सुविधाएँ देखें। अपना शहर, बजट और property type बताएँ, मैं सही filters चुनने में मदद करूँगा।";
@@ -40,24 +46,39 @@ function wantsAdmin(message) {
 }
 
 function fallbackReply(message, history, language) {
-  const context = [...history.filter((item) => item.role === "user").map((item) => item.text), message].join(" ");
-  return getBasicSupportReply(message, language) || getBasicSupportReply(context, language) || (language === "en"
-    ? `I understand you're asking about: "${message.slice(0, 180)}". Please tell me the page and what you expected to happen. You can also ask me to send this conversation to admin.`
+  return getBasicSupportReply(message, language) || (language === "en"
+    ? "Sorry, I don’t have a reliable answer for that yet. Choose one of the questions below, or ask me to contact admin."
     : language === "hi"
-      ? `Aapki baat samajh aayi: "${message.slice(0, 180)}". Page ka naam aur kya hona chahiye tha batayein. Aap seedha "admin ko message bhejo" bhi keh sakte hain.`
-      : `Samajh gaya: "${message.slice(0, 180)}". Page ka naam aur kya hona chahiye tha batayein. Aap "admin ko message bhejo" bhi keh sakte hain.`);
+      ? "माफ़ कीजिए, इसका भरोसेमंद जवाब अभी मेरे पास नहीं है। नीचे दिए सवालों में से चुनें या admin से बात करने को कहें।"
+      : "Sorry, iska pakka jawab abhi mere paas nahi hai. Neeche diye sawalon mein se chun kar poochhein, ya admin se baat karne ko kahein.");
+}
+
+function fallbackSuggestions(language) {
+  if (language === "en") return ["How do I reset my password?", "How do I find properties in my budget?", "How do I contact an agent?", "I need to contact admin"];
+  if (language === "hi") return ["मैं password reset कैसे करूँ?", "अपने budget में property कैसे खोजूँ?", "मैं agent से कैसे संपर्क करूँ?", "मुझे admin से बात करनी है"];
+  return ["Password reset kaise karun?", "Apne budget mein property kaise dhoondhun?", "Agent se contact kaise karun?", "Mujhe admin se baat karni hai"];
 }
 
 supportRoute.post("/chat", async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   const language = req.body?.language;
+  const adminMode = req.body?.adminMode === true;
   if (!message || message.length > 2000) return res.status(400).json({ message: "Please enter a message under 2000 characters." });
   if (!languageNames[language]) return res.status(400).json({ message: "Please select a supported chat language." });
   const history = Array.isArray(req.body?.history)
     ? req.body.history.filter((item) => (item?.role === "user" || item?.role === "assistant") && typeof item?.text === "string").slice(-10).map((item) => ({ role: item.role, text: item.text.slice(0, 2000) }))
     : [];
-  if (wantsAdmin(message)) return res.json({ action: "contact_admin", reply: language === "en" ? "Sure. Enter your name, email, and a short description below to send this conversation to our admin team." : language === "hi" ? "Theek hai. Neeche apna naam, email aur issue likhkar bhejein; main yeh conversation admin team ko bhej dunga." : "Theek hai. Neeche apna naam, email aur issue likhkar Send dabayein; main yeh conversation admin team ko bhej dunga." });
-  if (!process.env.OPENAI_API_KEY) return res.json({ reply: fallbackReply(message, history, language) });
+  if (!adminMode && wantsAdmin(message)) return res.json({ action: "contact_admin", reply: language === "en" ? "Sure. Enter your name, email, and a short description below to send this conversation to our admin team." : language === "hi" ? "Theek hai. Neeche apna naam, email aur issue likhkar bhejein; main yeh conversation admin team ko bhej dunga." : "Theek hai. Neeche apna naam, email aur issue likhkar Send dabayein; main yeh conversation admin team ko bhej dunga." });
+  if (!adminMode && isDisabledAccountQuestion(message)) return res.json({ action: "contact_admin", reply: getBasicSupportReply(message, language) });
+  if (!process.env.OPENAI_API_KEY) {
+    const knownReply = getBasicSupportReply(message, language);
+    const adminReply = language === "en"
+      ? "The AI service is not configured yet, so I can’t answer admin questions reliably. I can still open dashboard sections: say ‘open agents’, ‘open properties’, ‘open owners’, ‘open clients’, ‘open payments’, or ‘open support’."
+      : language === "hi"
+        ? "AI service abhi configure nahi hai, isliye main admin sawalon ka bharosemand jawab nahi de sakta. Main sections khol sakta hoon: ‘open agents’, ‘open properties’, ‘open owners’, ‘open clients’, ‘open payments’ ya ‘open support’ kahein."
+        : "AI service abhi configure nahi hai, isliye admin sawalon ka pakka jawab nahi de sakta. Main sections khol sakta hoon: ‘open agents’, ‘open properties’, ‘open owners’, ‘open clients’, ‘open payments’ ya ‘open support’ kahein.";
+    return res.json({ reply: adminMode ? adminReply : fallbackReply(message, history, language), suggestions: adminMode ? [] : knownReply ? [] : fallbackSuggestions(language), degraded: true });
+  }
   try {
     const aiHistory = history.map((item) => ({ role: item.role, content: item.text }));
     const response = await axios.post(process.env.OPENAI_API_URL || "https://api.openai.com/v1/chat/completions", {
@@ -65,17 +86,21 @@ supportRoute.post("/chat", async (req, res) => {
       temperature: 0.4,
       max_tokens: 500,
       messages: [
-        { role: "system", content: `You are Shree SS Real Estate customer support. Answer the user's current question directly and in its context. Use the full conversation history to understand what the question refers to (including a property, person, account, previous answer, or follow-up); keep names and details tied to the correct subject and do not switch to a generic answer. If the reference is unclear, ask one brief clarifying question. Give a practical solution tailored to the specific flow or issue the user describes, with short steps where useful. Reply in the selected language: ${languageNames[language]}. You can help with general questions too, but be honest about uncertainty. Never invent property listings, prices, policies, contact details, or actions. Never ask for passwords, OTPs, or full card details. If the issue needs staff access or remains unresolved, tell the customer they can mark the answer as not solved to contact admin.` },
+        { role: "system", content: adminMode
+          ? `You are the Shree SS Real Estate admin panel assistant. Help an authenticated administrator understand and navigate the dashboard sections: dashboard, properties, agents, owners, clients, payments, and support. Give short practical steps. You do not have access to live database records and must never claim that you changed or verified anything. Never invent counts, customer details, property details, or payment data. Reply in the selected language: ${languageNames[language]}.`
+          : `You are Shree SS Real Estate customer support. Answer the user's current question directly and in its context. Use the full conversation history to understand what the question refers to (including a property, person, account, previous answer, or follow-up); keep names and details tied to the correct subject and do not switch to a generic answer. If the reference is unclear, ask one brief clarifying question. Give a practical solution tailored to the specific flow or issue the user describes, with short steps where useful. Reply in the selected language: ${languageNames[language]}. You can help with general questions too, but be honest about uncertainty. Never invent property listings, prices, policies, contact details, or actions. Never ask for passwords, OTPs, or full card details. If the issue needs staff access or remains unresolved, tell the customer they can mark the answer as not solved to contact admin.` },
         ...aiHistory,
         { role: "user", content: message },
       ],
     }, { timeout: 20000, headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" } });
     const reply = response.data?.choices?.[0]?.message?.content?.trim();
     if (!reply) throw new Error("AI provider returned an empty response");
-    return res.json({ reply });
+    const uncertain = /\b(?:i (?:do not|don't) know|i cannot answer|i'm not sure|i am not sure|i don't have enough information)\b|मुझे नहीं पता|पक्का जवाब नहीं|जानकारी नहीं है/i.test(reply);
+    return res.json({ reply, suggestions: uncertain ? fallbackSuggestions(language) : [] });
   } catch (error) {
     console.error("Support chat provider error:", error.response?.status || error.message);
-    return res.json({ reply: fallbackReply(message, history, language), degraded: true });
+    const knownReply = getBasicSupportReply(message, language);
+    return res.json({ reply: fallbackReply(message, history, language), suggestions: knownReply ? [] : fallbackSuggestions(language), degraded: true });
   }
 });
 

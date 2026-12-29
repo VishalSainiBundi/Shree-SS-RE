@@ -304,13 +304,18 @@
 
 "use client";
 
+import { useTranslation } from "@/i18n/useTranslation";
+import PropertyCardMedia from "@/components/web/PropertyCardMedia";
+
 export default function SingleAgentPage({
   agentData = [],
   propertyData = [],
+  imageBaseUrl = "",
   location,
   name,
   state,
 }) {
+  const { t } = useTranslation();
   const agent = agentData.find(
     (d) =>
       d.location === location &&
@@ -352,7 +357,7 @@ export default function SingleAgentPage({
                 </h1>
 
                 <p className="text-gray-300 mt-2">
-                  Premium Property Agent
+                  {t("agent.premiumAgent")}
                 </p>
 
                 <div className="mt-6 bg-[#fcfbf8]/10 rounded-3xl w-full p-5">
@@ -361,24 +366,24 @@ export default function SingleAgentPage({
                   </h2>
 
                   <p className="text-gray-300">
-                    Client Reviews
+                    {t("agent.clientReviews")}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-5 mt-10">
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
-                  <p className="text-gray-400 text-sm">Contact</p>
+                  <p className="text-gray-400 text-sm">{t("agent.contactNumber")}</p>
                   <h3>{agent.number}</h3>
                 </div>
 
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
-                  <p className="text-gray-400 text-sm">Email</p>
+                  <p className="text-gray-400 text-sm">{t("agent.emailAddress")}</p>
                   <h3>{agent.email}</h3>
                 </div>
 
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
-                  <p className="text-gray-400 text-sm">Location</p>
+                  <p className="text-gray-400 text-sm">{t("agent.locationLabel")}</p>
                   <h3>
                     {agent.location}, {agent.state}
                   </h3>
@@ -392,11 +397,11 @@ export default function SingleAgentPage({
               <div className="flex justify-between items-center">
                 <div>
                   <h2 className="text-5xl font-black">
-                    About Agent
+                    {t("agent.aboutAgent")}
                   </h2>
 
                   <p className="text-gray-500 mt-2">
-                    Trusted real estate consultant.
+                    {t("agent.aboutText")}
                   </p>
                 </div>
 
@@ -405,7 +410,7 @@ export default function SingleAgentPage({
                     {agentProperties.length}
                   </h3>
 
-                  <p>Properties</p>
+                  <p>{t("agent.propertiesListed")}</p>
                 </div>
               </div>
 
@@ -415,15 +420,14 @@ export default function SingleAgentPage({
                 </h2>
 
                 <p className="leading-8 text-gray-600">
-                  {agent.description ||
-                    "Professional real estate consultant specializing in premium residential and commercial properties."}
+                  {agent.description || t("agent.descriptionFallback")}
                 </p>
               </div>
 
               <div className="mt-12">
 
                 <h2 className="text-4xl font-black mb-8">
-                  Property List
+                  {t("agent.propertyList")}
                 </h2>
 
                 <div className="grid md:grid-cols-2 gap-6">
@@ -433,11 +437,7 @@ export default function SingleAgentPage({
                       key={item._id}
                       className="border rounded-3xl overflow-hidden shadow"
                     >
-                      <img
-                        src={item.front_image}
-                        alt={item.name}
-                        className="w-full h-60 object-cover"
-                      />
+                      <PropertyCardMedia property={item} baseUrl={imageBaseUrl} className="aspect-[4/3] w-full" />
 
                       <div className="p-6">
 

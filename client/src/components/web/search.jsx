@@ -79,7 +79,7 @@
 //             onChange={(e) => setState(e.target.value)}
 //             className="border border-[#e5e0d5] rounded-xl px-4 py-4 outline-none focus:border-black"
 //           >
-//             <option value="">State</option>
+//             <option value="">{t("search.state")}</option>
 // {State.map(
 //   (d)=>{
 //     return <option  key={d.id} value={d.state}>{d.state}</option>
@@ -94,7 +94,7 @@
 //             onChange={(e) => setLocation(e.target.value)}
 //             className="border border-[#e5e0d5] rounded-xl px-4 py-4 outline-none focus:border-black"
 //           >
-//             <option value="">Location</option>
+//             <option value="">{t("search.location")}</option>
 // {State.map(
 //   (d)=>{
 //     return <option key={d.id} value={d.location}>{d.location}</option>
@@ -109,7 +109,7 @@
 //             onChange={(e) => setPropertyType(e.target.value)}
 //             className="border border-[#e5e0d5] rounded-xl px-4 py-4 outline-none focus:border-black"
 //           >
-//             <option value="">Property Type</option>
+//             <option value="">{t("search.propertyType")}</option>
 // {State.map(
 //   (d)=>{
     
@@ -154,8 +154,10 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@/i18n/useTranslation";
 
 export default function SearchSection({ properties = [] }) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const [state, setState] = useState("");
@@ -191,7 +193,7 @@ export default function SearchSection({ properties = [] }) {
 
   const handleSearch = () => {
     if (!state || !location || !propertyType || !type) {
-      alert("Please fill all fields");
+      alert(t("common.fillAllFields"));
       return;
     }
 
@@ -221,7 +223,7 @@ export default function SearchSection({ properties = [] }) {
             }}
             className="min-h-14 border border-[#e5e0d5] bg-transparent px-4 text-sm text-[#343127] outline-none transition focus:border-[#ae9158] md:border-y-0 md:border-l-0"
           >
-            <option value="">State</option>
+            <option value="">{t("search.state")}</option>
 
             {states.map((item) => (
               <option key={item} value={item}>
@@ -239,7 +241,7 @@ export default function SearchSection({ properties = [] }) {
             }}
             className="min-h-14 border border-[#e5e0d5] bg-transparent px-4 text-sm text-[#343127] outline-none transition focus:border-[#ae9158] md:border-y-0 md:border-l-0"
           >
-            <option value="">Location</option>
+            <option value="">{t("search.location")}</option>
 
             {locations.map((item) => (
               <option key={item} value={item}>
@@ -254,7 +256,7 @@ export default function SearchSection({ properties = [] }) {
             onChange={(e) => setPropertyType(e.target.value)}
             className="min-h-14 border border-[#e5e0d5] bg-transparent px-4 text-sm text-[#343127] outline-none transition focus:border-[#ae9158] md:border-y-0 md:border-l-0"
           >
-            <option value="">Property Type</option>
+            <option value="">{t("search.propertyType")}</option>
 
             {propertyTypes.map((item) => (
               <option key={item} value={item}>
@@ -269,9 +271,9 @@ export default function SearchSection({ properties = [] }) {
             onChange={(e) => setType(e.target.value)}
             className="min-h-14 border border-[#e5e0d5] bg-transparent px-4 text-sm text-[#343127] outline-none transition focus:border-[#ae9158] md:border-y-0 md:border-l-0"
           >
-            <option value="">Purchase Type</option>
-            <option value="Sale">Buy</option>
-            <option value="Rent">Rent</option>
+            <option value="">{t("search.purchaseType")}</option>
+            <option value="Sale">{t("search.optionBuy")}</option>
+            <option value="Rent">{t("search.optionRent")}</option>
           </select>
 
           {/* Search */}
@@ -279,7 +281,7 @@ export default function SearchSection({ properties = [] }) {
             onClick={handleSearch}
             className="min-h-14 bg-[#24231e] px-5 text-[10px] font-semibold uppercase tracking-[0.19em] text-white transition hover:bg-[#a1844f]"
           >
-            Search Property
+            {t("search.searchBtn")}
           </button>
 
         </div>

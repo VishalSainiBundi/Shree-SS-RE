@@ -1,13 +1,14 @@
 
-import getAgentData from "@/api_calls/getUserData";
+import getAdminUserData from "@/api_calls/getAdminUserData";
 import DeleteBtn from "@/components/deleteBtn";
 import StatusBtn from "@/components/statusBtn";
 import Link from "next/link";
-import getProperty from "@/api_calls/getproperty";
+import getAdminProperty from "@/api_calls/getAdminProperty";
+import UserAvatar from "@/components/web/UserAvatar";
 export default async function  AdminAgentsPage() {
-  const agentsJson=await getAgentData()
+  const agentsJson=await getAdminUserData()
   const agents= agentsJson.Agent || []
-  const propertiesJson = await getProperty()
+  const propertiesJson = await getAdminProperty()
   const properties = propertiesJson.data || []
   const monthStart = new Date()
   monthStart.setDate(1)
@@ -15,6 +16,18 @@ export default async function  AdminAgentsPage() {
   const newThisMonth = agents.filter((agent) => new Date(agent.createdAt) >= monthStart).length
  return(
         <div className="min-h-screen bg-[#0f172a] text-white">
+
+      {agentsJson?.unauthorized && (
+        <div className="m-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
+          <p className="text-sm text-amber-800">
+            Admin session expired. Sign in again to load every account, including Inactive ones.
+          </p>
+          <Link href="/admin-login" className="text-sm font-semibold text-amber-900 underline whitespace-nowrap">
+            Sign in again
+          </Link>
+        </div>
+      )}
+
       
       
       {/* Main Content */}
@@ -140,15 +153,12 @@ export default async function  AdminAgentsPage() {
           {/* IMAGE */}
           <td className="px-6 py-5">
 
-            <div className="h-16 w-20 overflow-hidden rounded-2xl border border-white/10 bg-slate-800">
-
-              <img
-                src={cat.image}
-                alt={cat.name}
-                className="h-full w-full object-cover"
-              />
-
-            </div>
+            <UserAvatar
+              src={cat.image}
+              name={cat.name}
+              className="h-16 w-20 rounded-2xl border border-white/10"
+              imageClassName="rounded-2xl"
+            />
 
           </td>
 

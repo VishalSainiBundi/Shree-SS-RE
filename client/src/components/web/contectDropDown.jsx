@@ -1,5 +1,10 @@
+"use client"
+
 import Link from "next/link"
+import { useTranslation } from "@/i18n/useTranslation"
+
 export default function ContactMailPage() {
+  const { t } = useTranslation()
 
   return (
 
@@ -34,13 +39,12 @@ export default function ContactMailPage() {
 </div>
 
             <h1 className="text-5xl lg:text-6xl font-bold mt-5 leading-tight">
-              Let’s Build <br />
-              Your Dream Home
+              {t("drop.heroTitleA")} <br />
+              {t("drop.heroTitleB")}
             </h1>
 
             <p className="text-gray-300 mt-6 text-lg leading-8 max-w-lg">
-              Connect with Shree Estate for luxury homes, premium rentals,
-              investment opportunities, and modern living experiences across India.
+              {t("drop.heroSub")}
             </p>
 
             {/* Stats */}
@@ -49,21 +53,21 @@ export default function ContactMailPage() {
               <div className="bg-[#fcfbf8]/5 border border-white/10 rounded-2xl p-5 text-center backdrop-blur-xl">
                 <h2 className="text-3xl font-bold">500+</h2>
                 <p className="text-sm text-gray-400 mt-2">
-                  Properties
+                  {t("drop.statProperties")}
                 </p>
               </div>
 
               <div className="bg-[#fcfbf8]/5 border border-white/10 rounded-2xl p-5 text-center backdrop-blur-xl">
                 <h2 className="text-3xl font-bold">120+</h2>
                 <p className="text-sm text-gray-400 mt-2">
-                  Dealers
+                  {t("drop.statDealers")}
                 </p>
               </div>
 
               <div className="bg-[#fcfbf8]/5 border border-white/10 rounded-2xl p-5 text-center backdrop-blur-xl">
                 <h2 className="text-3xl font-bold">4.9★</h2>
                 <p className="text-sm text-gray-400 mt-2">
-                  Reviews
+                  {t("drop.statReviews")}
                 </p>
               </div>
 
@@ -81,7 +85,7 @@ export default function ContactMailPage() {
 
                 <div>
                   <p className="text-gray-400 text-sm">
-                    Call Us
+                    {t("drop.callUs")}
                   </p>
 
                  <Link href="tel:+918005930541">
@@ -100,7 +104,7 @@ export default function ContactMailPage() {
 
                 <div>
                   <p className="text-gray-400 text-sm">
-                    Email Address
+                    {t("drop.emailAddress")}
                   </p>
 
                   <a
@@ -122,7 +126,7 @@ export default function ContactMailPage() {
 
                 <div>
                   <p className="text-gray-400 text-sm">
-                    WhatsApp Support
+                    {t("drop.whatsappSupport")}
                   </p>
 
                   <a
@@ -130,7 +134,7 @@ export default function ContactMailPage() {
                     target="_blank"
                     className="text-xl font-semibold hover:text-gray-300 transition"
                   >
-                    Chat Instantly
+                    {t("drop.chatInstantly")}
                   </a>
                 </div>
 
@@ -168,11 +172,11 @@ export default function ContactMailPage() {
               <h3 className="text-3xl mb-3">🏡</h3>
 
               <h4 className="font-bold text-lg">
-                Luxury Homes
+                {t("drop.luxuryHomes")}
               </h4>
 
               <p className="text-gray-500 text-sm mt-2">
-                Premium villas & apartments with modern lifestyle.
+                {t("drop.luxuryHomesText")}
               </p>
             </div>
 
@@ -180,11 +184,11 @@ export default function ContactMailPage() {
               <h3 className="text-3xl mb-3">💎</h3>
 
               <h4 className="font-bold text-lg">
-                Trusted Dealers
+                {t("drop.trustedDealers")}
               </h4>
 
               <p className="text-gray-500 text-sm mt-2">
-                Verified agents and professional real estate experts.
+                {t("drop.trustedDealersText")}
               </p>
             </div>
 
@@ -197,14 +201,14 @@ export default function ContactMailPage() {
               href="tel:8005930541"
               className="bg-[#24231e] text-white rounded-2xl py-5 text-center font-semibold hover:scale-105 hover:bg-gray-900 transition-all duration-300 shadow-lg"
             >
-              📞 Call Now
+              📞 {t("drop.callNow")}
             </a>
 
             <a
               href="/contect-dropdown/EmailForm"
               className="border border-black rounded-2xl py-5 text-center font-semibold hover:bg-[#24231e] hover:text-white transition-all duration-300"
             >
-              📧 Send Email
+              📧 {t("drop.sendEmail")}
             </a>
 
             <a
@@ -212,7 +216,7 @@ export default function ContactMailPage() {
               target="_blank"
               className="border border-black rounded-2xl py-5 text-center font-semibold hover:bg-[#24231e] hover:text-white transition-all duration-300"
             >
-              💬 WhatsApp
+              💬 {t("drop.whatsapp")}
             </a>
 
             <a

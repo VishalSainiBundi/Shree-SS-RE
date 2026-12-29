@@ -56,6 +56,7 @@ import getAgentData from "@/api_calls/getUserData";
 import { ToastContainer } from "react-toastify";
 import StoreProvider from "@/redux/StoreProvider";
 import VoiceGreeting from "@/components/web/VoiceGreeting";
+import ThemeToggle from "@/components/web/ThemeToggle";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -107,6 +108,7 @@ export default async function RootLayout({ children }) {
         <RealEstateFooter />
         <HomeAssistant />
         <VoiceGreeting />
+        <ThemeToggle />
         </StoreProvider>
       </body>
     </html>

@@ -201,7 +201,7 @@ const [showPassword, setShowPassword] = useState(false);
   }
   return (
 
-    <div className="min-h-screen bg-[#020617] relative overflow-hidden flex items-center justify-center px-6 py-10">
+    <div className="auth-login min-h-screen bg-[#020617] relative overflow-hidden flex items-center justify-center px-6 py-10">
      <Link
   href="/"
   className="absolute top-5 left-5 z-50"

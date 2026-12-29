@@ -21,12 +21,12 @@ export default function AgentDashboard() {
     }
     setAgent(user);
     Promise.allSettled([
-      axiosApiInstance.get("property/getproperty"),
+      axiosApiInstance.get("property/mine"),
       axiosApiInstance.get(`user/agent-visits/${encodeURIComponent(user.email)}`),
     ]).then(([propertyResult, visitResult]) => {
       if (!active) return;
       const allProperties = propertyResult.status === "fulfilled" ? propertyResult.value.data?.data || [] : [];
-      setProperties(allProperties.filter((item) => item.agent === user.name));
+      setProperties(allProperties);
       setVisits(visitResult.status === "fulfilled" ? visitResult.value.data?.visits || [] : []);
       setLoading(false);
     });
@@ -53,11 +53,11 @@ export default function AgentDashboard() {
       </section>
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-bold">My properties</h2>
-        {loading ? <p className="text-slate-400">Loading dashboard…</p> : properties.length ? <div className="grid gap-4 md:grid-cols-2">{properties.map((item) => <article key={item._id} className="rounded-2xl border border-white/10 bg-[#fcfbf8]/[.04] p-5"><h3 className="text-lg font-semibold">{item.name || item.title || "Property"}</h3><p className="mt-2 text-slate-400">{item.location}, {item.city || item.state}</p><p className="mt-3 font-bold text-amber-300">₹ {Number(item.price || 0).toLocaleString("en-IN")}</p><p className="mt-1 text-sm text-slate-400">Status: {item.status || "Listed"}</p></article>)}</div> : <Empty text="No properties are assigned to your account yet." />}
+        {loading ? <p className="text-slate-400">Loading dashboard…</p> : properties.length ? <div className="grid gap-4 md:grid-cols-2">{properties.map((item) => <article key={item._id} className="rounded-2xl border border-white/10 bg-[#fcfbf8]/[.04] p-5"><h3 className="text-lg font-semibold">{item.name || item.title || "Property"}</h3><p className="mt-2 text-slate-400">{item.location}, {item.city || item.state}</p><p className="mt-3 font-bold text-amber-300">₹ {Number(item.price || 0).toLocaleString("en-IN")}</p><p className="mt-1 text-sm text-slate-400">Status: {item.status ? "Active" : "Inactive"}</p></article>)}</div> : <Empty text="No properties are assigned to your account yet." />}
       </section>
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-bold">Client visits</h2>
-        {visits.length ? <div className="space-y-3">{visits.map((visit) => <article key={visit._id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-white/10 bg-[#fcfbf8]/[.04] p-4"><div><p className="font-semibold">{visit.name} <span className="font-normal text-slate-400">· {visit.email}</span></p><p className="mt-1 text-sm text-slate-400">{visit.propertyType || "Property visit"} · {visit.location || visit.city || visit.state}</p></div><p className="text-sm text-amber-300">{visit.visitDate ? new Date(visit.visitDate).toLocaleString() : "Date pending"}</p></article>)}</div> : <Empty text="No client visits have been booked yet." />}
+        {visits.length ? <div className="space-y-3">{visits.map((visit) => <article key={visit._id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-white/10 bg-[#fcfbf8]/[.04] p-4"><div><p className="font-semibold">{visit.name} <span className="font-normal text-slate-400">· {visit.email}</span></p><p className="mt-1 text-sm text-slate-400">{visit.propertyName || visit.propertyType || "Property visit"} · {visit.location || visit.city || visit.state}</p>{visit.contact && <p className="mt-1 text-sm text-slate-400">Contact: {visit.contact}</p>}</div><p className="text-sm text-amber-300">{visit.visitDate ? new Date(visit.visitDate).toLocaleString() : "Date pending"}</p></article>)}</div> : <Empty text="No client visits have been booked yet." />}
       </section>
       <section>
         <h2 className="mb-4 text-xl font-bold">Client messages</h2>

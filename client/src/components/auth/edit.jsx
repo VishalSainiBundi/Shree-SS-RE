@@ -490,27 +490,20 @@ export default function EditForm({ agent }) {
         appendIfExists("email", form.email);
       }
 
-      const res = await axiosApiInstance.post(
-        `/user/edituser/${id}`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const res = await axiosApiInstance.post(`/user/edituser/${id}`, formData);
 
       if (res.data.success || res.data.flag === 0) {
-        notify("Profile Updated Successfully");
+        notify("Profile Updated Successfully", 0);
         router.refresh();
       } else {
-        notify(res.data.message || "Update Failed");
+        notify(res.data.message || "Update Failed", 1);
       }
     } catch (error) {
       console.log(error);
       notify(
         error?.response?.data?.message ||
-          "Something went wrong"
+          "Something went wrong",
+        1,
       );
     } finally {
       setLoading(false);

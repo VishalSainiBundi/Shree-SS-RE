@@ -1,13 +1,12 @@
-import axios from "axios";
-import getProperty from "@/api_calls/getproperty";
+import getAdminProperty from "@/api_calls/getAdminProperty";
+import getAdminPayments from "@/api_calls/getAdminPayments";
 import Payments from "@/components/admin/payments";
 
 export default async function AdminPaymentsPage() {
   const [propertiesResponse, paymentsResponse] = await Promise.all([
-    getProperty(),
-    axios.get(`${process.env.NEXT_PUBLIC_APIBASE_URL}payment/get`).catch(() => ({ data: { data: [] } })),
+    getAdminProperty(),
+    getAdminPayments(),
   ]);
   const properties = propertiesResponse?.data || [];
-  const payments = paymentsResponse.data?.flag === 0 ? paymentsResponse.data.data : [];
-  return <Payments initialPayments={payments} properties={properties} />;
+  return <Payments initialPayments={paymentsResponse.data || []} properties={properties} unauthorized={paymentsResponse.unauthorized} />;
 }

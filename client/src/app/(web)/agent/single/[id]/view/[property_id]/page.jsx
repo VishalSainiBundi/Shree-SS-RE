@@ -1,17 +1,17 @@
 import ViewDetail from "@/components/web/ViewDetail";
-import getProperty from "@/api_calls/getproperty";
+import { getPropertyById } from "@/api_calls/getproperty";
 import getAgentData from "@/api_calls/getUserData";
 
-export default async function ViewDetails() {
-  const data= await getProperty()
-  const agent= await getAgentData()
-  const Agentdata= agent.Agent
+export default async function ViewDetails({ params }) {
+  const { property_id } = await params;
 
-  console.log(data,"mdata")
+  // Backend-enforced lookup: Inactive properties are never returned.
+  const data = await getPropertyById(property_id)
+  const agent = await getAgentData()
+  const Agentdata = agent.Agent
 
-
-return(
+  return(
   <ViewDetail Property={data} agent={Agentdata}/>
-  
+
 )
 }

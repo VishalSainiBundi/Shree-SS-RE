@@ -1,5 +1,5 @@
 process.env.NODE_ENV = "test";
-process.env.CORS_ORIGINS = "https://allowed.example.test";
+process.env.CORS_ORIGINS = "https://shree-ss-re.vercel.app/,https://allowed.example.test";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

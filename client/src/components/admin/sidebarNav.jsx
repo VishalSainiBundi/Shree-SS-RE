@@ -24,12 +24,13 @@ export default function SidebarNav() {
     sessionStorage.removeItem("adminOtpVerified");
     sessionStorage.removeItem("voiceGreetingPlayed");
     sessionStorage.removeItem("voiceGreetingAttempted");
+    document.cookie = "adminSessionToken=; path=/; max-age=0; samesite=lax";
     router.refresh();
     router.replace("/admin-login");
   }
 
   return (
-    <nav className="p-6 space-y-3">
+    <nav data-admin-navigation="true" aria-label="Admin navigation" className="flex gap-2 overflow-x-auto px-4 py-3 lg:block lg:space-y-1.5 lg:overflow-visible lg:px-4 lg:py-6">
       {items.map((item) => {
         const active = item.link === "/admin"
           ? pathname === item.link
@@ -40,17 +41,17 @@ export default function SidebarNav() {
             href={item.link}
             key={item.link}
             aria-current={active ? "page" : undefined}
-            className={`block w-full text-left px-5 py-4 rounded-2xl transition-all duration-300 font-medium ${
+            className={`block w-auto shrink-0 whitespace-nowrap rounded-lg border-l-2 px-3.5 py-2.5 text-left text-xs transition-all duration-200 lg:w-full lg:px-4 lg:py-3.5 lg:text-sm ${
               active
-                ? "bg-cyan-500 text-black shadow-lg shadow-cyan-500/30"
-                : "hover:bg-white/10 text-gray-300"
+                ? "border-[#d2b36c] bg-[#d2b36c]/10 font-semibold text-[#ead8a9]"
+                : "border-transparent text-gray-400 hover:border-white/15 hover:bg-white/[0.035] hover:text-white"
             }`}
           >
             {item.name}
           </Link>
         );
       })}
-      <button type="button" onClick={logoutAdmin} className="block w-full rounded-2xl px-5 py-4 text-left font-medium text-gray-300 transition-all duration-300 hover:bg-white/10">Log out</button>
+      <button type="button" onClick={logoutAdmin} className="mt-0 block shrink-0 whitespace-nowrap rounded-lg border-l-2 border-transparent px-3.5 py-2.5 text-left text-xs font-medium text-gray-500 transition-all duration-200 hover:border-red-300/50 hover:bg-red-400/[0.06] hover:text-red-200 lg:mt-3 lg:w-full lg:px-4 lg:py-3.5 lg:text-sm">Log out</button>
     </nav>
   );
 }

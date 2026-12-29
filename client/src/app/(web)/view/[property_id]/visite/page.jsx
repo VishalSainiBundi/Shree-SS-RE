@@ -1,13 +1,16 @@
 import VisitForm from "@/components/visitForm"
 import getAgentData from "@/api_calls/getUserData"
-import getProperty from "@/api_calls/getproperty"
+import { getPropertyById } from "@/api_calls/getproperty"
 
-const VISITFORM= async()=>{
+const VISITFORM= async({ params })=>{
+
+const { property_id } = await params
 
 const data= await getAgentData()
 const agent= data
 
-const property=await getProperty()
+// Backend-enforced lookup: booking a visit for an Inactive property is blocked.
+const property= await getPropertyById(property_id)
   return(
     <VisitForm agent={agent} property= {property.data}/>
   )

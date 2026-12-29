@@ -2,6 +2,7 @@ import "../globals.css";
 import { ToastContainer } from "react-toastify";
 import StoreProvider from "@/redux/StoreProvider";
 import HomeAssistant from "@/components/web/HomeAssistant";
+import ThemeToggle from "@/components/web/ThemeToggle";
 
 export const metadata = {
   title: "Admin Login | Shree SS Real Estate",
@@ -16,6 +17,7 @@ export default function AdminLoginLayout({ children }) {
           <ToastContainer />
           {children}
         <HomeAssistant />
+        <ThemeToggle />
         </StoreProvider>
       </body>
     </html>

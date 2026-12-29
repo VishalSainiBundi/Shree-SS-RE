@@ -36,6 +36,22 @@ const requireAdmin = async (req, res, next) => {
   }
 };
 
+// Marks whether the caller holds a valid admin session without rejecting
+// public requests. Used to gate privileged fields on shared endpoints.
+const optionalAdmin = async (req, res, next) => {
+  req.isAdmin = false;
+  const email = verifyAdminSessionToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!email) return next();
+  try {
+    const User = require("../models/userModel");
+    const admin = await User.findOne({ email, type: "Admin", status: true }).select("_id");
+    req.isAdmin = Boolean(admin);
+  } catch {
+    req.isAdmin = false;
+  }
+  return next();
+};
+
 
 const createUserSessionToken = (email) => createAdminSessionToken(email);
 
@@ -53,15 +69,39 @@ const requireClientSession = async (req, res, next) => {
     res.status(500).json({ message: "Could not verify your login session." });
   }
 };
+
+const optionalClientSession = async (req, _res, next) => {
+  const email = verifyAdminSessionToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!email) return next();
+  try {
+    const User = require("../models/userModel");
+    req.authenticatedClient = await User.findOne({ email, type: "Client", status: true, verify: true }).select("name email");
+  } catch {
+    req.authenticatedClient = null;
+  }
+  return next();
+};
 const requireAuthenticatedUser = async (req, res, next) => {
   const email = verifyAdminSessionToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
   if (!email) return res.status(secret() ? 401 : 503).json({ message: "Please log in to continue." });
   try {
     const User = require("../models/userModel");
-    const user = await User.findOne({ email, status: true, verify: true }).select("name");
+    const user = await User.findOne({ email, status: true, verify: true }).select("name email type");
     if (!user) return res.status(403).json({ message: "An active verified account is required." });
     req.authenticatedUser = user;
     return next();
   } catch { return res.status(500).json({ message: "Could not verify your login session." }); }
 };
-module.exports = { createAdminSessionToken, createUserSessionToken, requireAdmin, requireClientSession, requireAuthenticatedUser };
+const optionalAuthenticatedUser = async (req, _res, next) => {
+  req.authenticatedUser = null;
+  const email = verifyAdminSessionToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!email) return next();
+  try {
+    const User = require("../models/userModel");
+    req.authenticatedUser = await User.findOne({ email, status: true, verify: true }).select("name email type");
+  } catch {
+    req.authenticatedUser = null;
+  }
+  return next();
+};
+module.exports = { createAdminSessionToken, createUserSessionToken, requireAdmin, optionalAdmin, requireClientSession, optionalClientSession, requireAuthenticatedUser, optionalAuthenticatedUser };

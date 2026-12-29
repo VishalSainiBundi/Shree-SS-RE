@@ -12,159 +12,10 @@
     
 //   )
 
-//   const agentProperties = Property.data.filter(
-//   (d) => d.owner === agent.name
-// );
-  
-//   console.log(agentProperties)
-
-//     return(
-// // Left
-        
-//         <div className="bg-gradient-to-b from-black via-gray-900 to-black text-white p-8 md:p-10">
-
-// {/* PROFILE */}
-
-//   <div className="flex flex-col items-center text-center">
-
-// ```
-// <div className="relative">
-
-//   <img
-//     src={agent?.image || "/user.png"}
-//     alt={agent?.name}
-//     className="w-44 h-44 rounded-full object-cover border-4 border-white/20 shadow-2xl"
-//   />
-
-//   <div className="absolute bottom-2 right-2 w-6 h-6 bg-green-500 rounded-full border-4 border-black" />
-
-// </div>
-
-// <h1 className="text-4xl font-black mt-6">
-//   {agent?.name}
-// </h1>
-
-// <span className="mt-3 px-5 py-2 rounded-full bg-yellow-500 text-black font-bold text-sm">
-//   Property Owner
-// </span>
-// ```
-
-//   </div>
-
-// {/* PROPERTY STATS */}
-
-//   <div className="mt-8 bg-white/10 backdrop-blur-lg rounded-3xl p-6">
-
-// ```
-// <h2 className="text-5xl font-black">
-//   {agentProperties.length+1}
-// </h2>
-
-// <p className="text-gray-300 mt-2">
-//   Total Properties Listed
-// </p>
-// ```
-
-//   </div>
-
-// {/* PERSONAL DETAILS */}
-
-//   <div className="mt-8 space-y-4">
-
-// ```
-// <div className="bg-white/10 rounded-2xl p-5">
-//   <p className="text-gray-400 text-sm">
-//     Email Address
-//   </p>
-
-//   <h3 className="font-semibold mt-1 break-all">
-//     {agent?.email || "Not Available"}
-//   </h3>
-// </div>
-
-// <div className="bg-white/10 rounded-2xl p-5">
-//   <p className="text-gray-400 text-sm">
-//     Contact Number
-//   </p>
-
-//   <h3 className="font-semibold mt-1">
-//     {agent?.number || "Not Available"}
-//   </h3>
-// </div>
-
-// {/* <div className="bg-white/10 rounded-2xl p-5">
-//   <p className="text-gray-400 text-sm">
-//     State
-//   </p>
-
-//   <h3 className="font-semibold mt-1">
-//     {agent?.state || "Not Available"}
-//   </h3>
-// </div>
-
-// <div className="bg-white/10 rounded-2xl p-5">
-//   <p className="text-gray-400 text-sm">
-//     Location
-//   </p>
-
-//   <h3 className="font-semibold mt-1">
-//     {agent?.location || "Not Available"}
-//   </h3>
-// </div> */}
-
-// <div className="bg-white/10 rounded-2xl p-5">
-//   <p className="text-gray-400 text-sm">
-//     Address
-//   </p>
-
-//   <h3 className="font-semibold mt-1 leading-7">
-//     {agent?.address || "Not Available"}
-//   </h3>
-// </div>
-// ```
-
-//   </div>
-
-// {/* ACTION BUTTONS */}
-
-//   <div className="grid grid-cols-2 gap-4 mt-8">
-
-// ```
-// <button className="bg-green-500 hover:bg-green-600 py-4 rounded-2xl font-semibold transition-all duration-300">
-//   Contact
-// </button>
-
-// <button className="bg-blue-500 hover:bg-blue-600 py-4 rounded-2xl font-semibold transition-all duration-300">
-//   Share
-// </button>
-// ```
-
-//   </div>
-
-// {/* EDIT PROFILE */}
-
-//   <div className="mt-4">
-
-// ```
-// <button className="w-full bg-white text-black py-4 rounded-2xl font-bold hover:bg-gray-100 transition-all duration-300">
-//   Edit Profile
-// </button>
-// ```
-
-//   </div>
-
-// </div>
-//     )
-// }
-
-// export default Adminpropertyowner
-
-
-
-
 
 "use client";
 
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -179,20 +30,46 @@ import {
   HousePlus,
   CircleDollarSign,
   TrendingUp,
+  CalendarDays,
 } from "lucide-react";
+import PropertyCardMedia from "@/components/web/PropertyCardMedia";
+import { axiosApiInstance } from "@/helper/helper";
 
 const Adminpropertyowner = ({ Property, owner }) => {
+  const [visits, setVisits] = useState([]);
+  const [visitsError, setVisitsError] = useState("");
+  const [agentProperties, setAgentProperties] = useState([]);
+  const [propertiesLoading, setPropertiesLoading] = useState(true);
+  const ImgUrl = Property.imgUrl || Property.ImgUrl || "";
   const { email } = useParams();
-console.log(Property)
-const imgUrl= Property.imgUrl
-
   const decodedEmail = decodeURIComponent(email);
 
-  const agent = owner.find((d) => d.email === decodedEmail);
+  useEffect(() => {
+    let active = true;
+    axiosApiInstance.get(`/user/owner-visits/${encodeURIComponent(decodedEmail)}`)
+      .then(({ data }) => { if (active) setVisits(data.visits || []); })
+      .catch((error) => { if (active) setVisitsError(error?.response?.data?.message || "Could not load visit bookings."); });
+    axiosApiInstance.get("/property/mine")
+      .then(({ data }) => { if (active) setAgentProperties(data?.data || []); })
+      .catch(() => { if (active) setAgentProperties([]); })
+      .finally(() => { if (active) setPropertiesLoading(false); });
+    return () => { active = false; };
+  }, [decodedEmail]);
 
-  const agentProperties = Property.data.filter(
-    (d) => d.owner === agent?.name
-  );
+  const agent = owner.find((item) => String(item.email || "").toLowerCase() === decodedEmail.toLowerCase());
+  // Inactive owners are hidden from public data, so their portal shows a clear state.
+  if (!agent) {
+    return (
+      <div className="min-h-screen bg-[#050816] text-white flex items-center justify-center px-6">
+        <div className="text-center">
+          <h1 className="text-4xl font-black">Owner Not Available</h1>
+          <p className="text-gray-400 mt-3">
+            This owner account is currently not available.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const totalValue = agentProperties.reduce(
     (sum, item) => sum + Number(item.price || 0),
@@ -200,19 +77,47 @@ const imgUrl= Property.imgUrl
   );
 
   const available = agentProperties.filter(
-    (item) => item.status === "Available"
+    (item) => item.status === true || item.status === "true"
   );
 
-  const sold = agentProperties.filter(
-    (item) => item.status === "Sold"
-  );
-
-  const pending = agentProperties.filter(
-    (item) => item.status === "Pending"
+  const inactive = agentProperties.filter(
+    (item) => !(item.status === true || item.status === "true")
   );
 
   return (
-    <div className="min-h-screen bg-[#050816] text-white">
+    <div className="owner-dashboard min-h-screen bg-[#050816] text-white">
+
+      <section className="mx-auto max-w-7xl px-6 pt-10">
+        <div className="owner-visits-panel rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 md:p-8">
+          <div className="mb-6 flex items-center gap-3">
+            <CalendarDays className="text-amber-300" size={24} />
+            <div>
+              <h2 className="text-2xl font-semibold">Property Visit Bookings</h2>
+              <p className="mt-1 text-sm text-[var(--muted)]">Visits scheduled for your listed properties</p>
+            </div>
+          </div>
+          {visitsError ? <p className="text-sm text-rose-300">{visitsError}</p> : visits.length ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {visits.map((visit) => (
+                <article key={visit._id} className="owner-visit-card rounded-2xl border border-[var(--line)] bg-[var(--surface-raised)] p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="owner-visit-accent font-semibold">{visit.propertyName || visit.propertyType || "Property visit"}</h3>
+                      <p className="mt-1 text-sm text-[var(--foreground)]">{[visit.location, visit.city, visit.state].filter(Boolean).join(", ")}</p>
+                    </div>
+                    <time className="owner-visit-accent text-sm font-semibold">{new Date(visit.visitDate).toLocaleString()}</time>
+                  </div>
+                  <div className="mt-4 border-t border-[var(--line)] pt-4 text-sm text-[var(--foreground)]">
+                    <p><span className="text-[var(--muted)]">Client:</span> {visit.name} · {visit.email}</p>
+                    {visit.contact && <p className="mt-1"><span className="text-[var(--muted)]">Contact:</span> {visit.contact}</p>}
+                    {visit.agentName && <p className="mt-1"><span className="text-[var(--muted)]">Agent:</span> {visit.agentName}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : <p className="text-sm text-white/55">No property visits booked yet.</p>}
+        </div>
+      </section>
 
       {/* HERO */}
 
@@ -385,19 +290,19 @@ const imgUrl= Property.imgUrl
               />
 
               <span className="text-red-400">
-                Closed
+                Hidden
               </span>
 
             </div>
 
             <h2 className="text-5xl font-black mt-6">
 
-              {sold.length}
+              {inactive.length}
 
             </h2>
 
             <p className="text-gray-400 mt-2">
-              Sold
+              Inactive
             </p>
 
           </div>
@@ -620,10 +525,10 @@ const imgUrl= Property.imgUrl
 
                 <div className="flex justify-between">
 
-                  <span>Sold</span>
+                  <span>Inactive</span>
 
                   <span className="font-bold text-red-300">
-                    {sold.length}
+                    {inactive.length}
                   </span>
 
                 </div>
@@ -664,17 +569,13 @@ const imgUrl= Property.imgUrl
 
           </div>
 
-<Link href='/add_property'>
- <button className="px-7 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-600 transition-all font-bold">
-            + Add New Property
-          </button>
-
-</Link>
          
         </div>
 
         {
-          agentProperties.length === 0 ?
+          propertiesLoading ? (
+            <div className="rounded-3xl border border-dashed border-white/20 bg-white/5 p-20 text-center text-gray-400">Loading your properties...</div>
+          ) : agentProperties.length === 0 ?
 
           (
             <div className="rounded-3xl border border-dashed border-white/20 bg-white/5 p-20 text-center">
@@ -709,22 +610,19 @@ const imgUrl= Property.imgUrl
 
                   <div className="relative overflow-hidden">
 
-                    <img
-                      src={`${imgUrl}front_image/${property.front_image}`}
-                      className="w-full h-64 object-cover group-hover:scale-110 duration-700"
-                    />
+                    <PropertyCardMedia property={property} baseUrl={ImgUrl} className="aspect-[4/3] w-full" />
 
                     {/* STATUS */}
 
-                    <span className="absolute top-5 left-5 bg-green-500 px-4 py-2 rounded-full text-sm font-bold">
+                    <span className={`pointer-events-none absolute left-5 top-5 z-30 rounded-full px-4 py-2 text-sm font-bold ${property.status ? "bg-green-500" : "bg-red-500"}`}>
 
-                      {property.status}
+                      {property.status ? "Active" : "Inactive"}
 
                     </span>
 
                     {/* PRICE */}
 
-                    <div className="absolute bottom-5 left-5 bg-black/70 backdrop-blur-lg px-5 py-3 rounded-2xl">
+                    <div className="pointer-events-none absolute bottom-5 left-5 z-30 rounded-2xl bg-black/70 px-5 py-3 backdrop-blur-lg">
 
                       <p className="text-cyan-400 text-2xl font-black">
 
@@ -742,7 +640,7 @@ const imgUrl= Property.imgUrl
 
                     <h2 className="text-2xl font-bold">
 
-                      {property.title}
+                      {property.name}
 
                     </h2>
 
@@ -769,7 +667,7 @@ const imgUrl= Property.imgUrl
 
                         <span className="text-gray-400 text-sm">
 
-                          Beds
+                          Bedroom
 
                         </span>
 
@@ -811,20 +709,19 @@ const imgUrl= Property.imgUrl
 
                     {/* BUTTONS */}
 
-                    <div className="grid grid-cols-2 gap-4 mt-8">
-<Link href={`/property_owner/main/${agent.email}/${property._id}`}></Link>
-                      <button className="py-3 rounded-xl bg-cyan-500 hover:bg-cyan-600 font-semibold">
-
+                    <div className="mt-8 grid grid-cols-2 gap-3">
+                      <Link
+                        href={`/property_owner/main/${encodeURIComponent(agent.email)}/${property._id}`}
+                        className="owner-view-action inline-flex min-h-12 items-center justify-center rounded-xl border border-[#8f7138]/60 bg-transparent px-4 py-3 text-center font-semibold text-slate-900 transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                      >
                         View
-
-                      </button>
-
-                      <button className="py-3 rounded-xl border border-cyan-400 hover:bg-cyan-400 hover:text-black transition-all font-semibold">
-
+                      </Link>
+                      <Link
+                        href={`/property_owner/property/edit/${property._id}`}
+                        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber-300 px-4 py-3 text-center font-bold text-slate-950 transition hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                      >
                         Edit
-
-                      </button>
-
+                      </Link>
                     </div>
 
                   </div>
@@ -877,7 +774,7 @@ const imgUrl= Property.imgUrl
                 <div className="flex-1">
 
                   <h3 className="font-bold text-lg">
-                    {property.title}
+                    {property.name}
                   </h3>
 
                   <p className="text-gray-400 text-sm mt-1">
@@ -886,8 +783,8 @@ const imgUrl= Property.imgUrl
 
                 </div>
 
-                <span className="px-4 py-2 rounded-full bg-green-500 text-sm font-semibold">
-                  {property.status}
+                <span className={`px-4 py-2 rounded-full text-sm font-semibold ${property.status ? "bg-green-500" : "bg-red-500"}`}>
+                  {property.status ? "Active" : "Inactive"}
                 </span>
 
               </div>
@@ -933,20 +830,10 @@ const imgUrl= Property.imgUrl
 
             <div className="flex justify-between">
 
-              <span>Sold</span>
+              <span>Inactive</span>
 
               <span className="font-black">
-                {sold.length}
-              </span>
-
-            </div>
-
-            <div className="flex justify-between">
-
-              <span>Pending</span>
-
-              <span className="font-black">
-                {pending.length}
+                {inactive.length}
               </span>
 
             </div>
@@ -989,7 +876,7 @@ const imgUrl= Property.imgUrl
 
           </div>
 
-          <div className="flex gap-4">
+          {/* <div className="flex gap-4">
 
             <button className="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-600 duration-300 font-semibold">
               Add Property
@@ -999,7 +886,7 @@ const imgUrl= Property.imgUrl
               Edit Profile
             </button>
 
-          </div>
+          </div> */}
 
         </div>
 

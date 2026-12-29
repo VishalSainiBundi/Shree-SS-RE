@@ -7,6 +7,23 @@ const axiosApiInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_APIBASE_URL,
 });
 
+// Attach the stored admin (or user) session token to every API call so
+// admin-only endpoints such as property/status and property/getall accept
+// requests coming from the admin panel.
+axiosApiInstance.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    const token =
+      sessionStorage.getItem("adminSessionToken") ||
+      sessionStorage.getItem("userSessionToken");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  return config;
+});
+
 // utils/validateIdProof.js
 
   const ValidateIdProof = (type, value) => {

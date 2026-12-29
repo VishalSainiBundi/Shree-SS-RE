@@ -12,13 +12,30 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import PropertyMedia from "@/components/web/PropertyMedia";
 
 export default function AddPropertyPage({ agent,propertydata,}) {
 
 const route= useRouter()
 
   const [a_name, seta_name] = useState("");
+  const [frontPreview, setFrontPreview] = useState("");
+  const [otherPreviews, setOtherPreviews] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [userLoaded, setUserLoaded] = useState(false);
+  const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useRef(false);
+
+  useEffect(() => () => {
+    if (frontPreview.startsWith("blob:")) URL.revokeObjectURL(frontPreview);
+    otherPreviews.forEach((preview) => {
+      if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+    });
+  }, [frontPreview, otherPreviews]);
 
   const nameRef = useRef(null);
   const agentRef = useRef(null);
@@ -32,25 +49,89 @@ const route= useRouter()
   const badRef = useRef(null);
   const descriptionRef = useRef(null);
   const front_imageRef = useRef(null);
-  const ownerRef = useRef(null);
+  const other_imagesRef = useRef(null);
+  const property_videoRef = useRef(null);
   const typeRef = useRef(null);
+
+  const fillOwnerDetails = (profile) => {
+    setOwnerName(profile?.name || "");
+    if (stateRef.current) stateRef.current.value = profile?.state || "";
+    if (locationRef.current) locationRef.current.value = profile?.location || "";
+  };
+
+  const fetchOwnerDetails = async (email) => {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail) return;
+    setProfileLoading(true);
+    try {
+      const response = await axiosApiInstance.get(`user/profile/${encodeURIComponent(normalizedEmail)}`);
+      if (response.data?.flag !== 0 || !response.data?.user) throw new Error(response.data?.message || "Owner profile not found.");
+      fillOwnerDetails(response.data.user);
+    } catch (error) {
+      setOwnerName("");
+      notify(error.response?.data?.message || error.message || "Could not load owner details for this email.", 1);
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    let user = null;
+    try {
+      user = JSON.parse(sessionStorage.getItem("authenticatedUser") || "null");
+    } catch {
+      user = null;
+    }
+    if (active) setCurrentUser(user);
+    if (active) setUserLoaded(true);
+    if (user?.type === "Property Owner" && user.email) {
+      setOwnerEmail(user.email);
+      setOwnerName(user.name || "");
+      setProfileLoading(true);
+      axiosApiInstance.get(`user/profile/${encodeURIComponent(user.email)}`)
+        .then((response) => {
+          if (active && response.data?.flag === 0) fillOwnerDetails(response.data.user);
+        })
+        .catch((error) => {
+          if (active) notify(error.response?.data?.message || "Could not load your owner profile details.", 1);
+        })
+        .finally(() => { if (active) setProfileLoading(false); });
+    } else if (user?.type === "Agent" && agentRef.current) {
+      seta_name(user.name || "");
+    }
+    return () => { active = false; };
+  }, []);
 
   const submithandler = async (e) => {
     e.preventDefault();
+    if (submitLock.current) return;
 
-    const alreadyExist = propertydata.data.find((d) => {
-      return (
-        d.state?.toLowerCase() ===
-          stateRef.current.value.toLowerCase() &&
-        d.location?.toLowerCase() ===
-          locationRef.current.value.toLowerCase() &&
-        d.city?.toLowerCase() ===
-          cityRef.current.value.toLowerCase()
-      );
-    });
+    const normalize = (value) => String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+    const alreadyExist = (propertydata?.data || []).some((d) =>
+      normalize(d.state) === normalize(stateRef.current.value) &&
+      normalize(d.location) === normalize(locationRef.current.value) &&
+      normalize(d.city) === normalize(cityRef.current.value)
+    );
 
     if (alreadyExist) {
-      alert("Your location already exists");
+      notify("A property is already listed at this location.", 1);
+      return;
+    }
+
+    const mainImage = front_imageRef.current?.files?.[0];
+    const additionalImages = Array.from(other_imagesRef.current?.files || []);
+    const video = property_videoRef.current?.files?.[0];
+    if (!mainImage) {
+      alert("Please select the main property image.");
+      return;
+    }
+    if (additionalImages.length > 3) {
+      alert("Please select up to 3 additional images.");
+      return;
+    }
+    if (!ownerEmail.trim() || !ownerName.trim()) {
+      notify("Enter a verified owner email and load the owner details before submitting.", 1);
       return;
     }
 
@@ -73,22 +154,29 @@ const route= useRouter()
       "description",
       descriptionRef.current.value
     );
-    property.append("owner", ownerRef.current.value);
+    property.append("owner", ownerName.trim());
+    property.append("owner_email", ownerEmail.trim().toLowerCase());
     property.append("type", typeRef.current.value);
 
-    // image
-    property.append(
-      "front_image",
-      front_imageRef.current.files[0]
-    );
+    property.append("front_image", mainImage);
+    additionalImages.forEach((image) => property.append("other_images", image));
+    if (video) property.append("property_video", video);
 
-    // console.log(property);
-
-    await axiosApiInstance.post('property/create',
-      property
-    )
-    notify("Add property sucessfully", 0)
-    route.push("/properties")
+    submitLock.current = true;
+    setIsSubmitting(true);
+    try {
+      const response = await axiosApiInstance.post("property/create", property);
+      if (response.data?.flag !== 0) throw new Error(response.data?.message || response.data?.msg || "Property upload failed.");
+      notify("Add property sucessfully", 0);
+      route.push(currentUser?.type === "Property Owner"
+        ? `/property_owner/main/${encodeURIComponent(ownerEmail.trim().toLowerCase())}`
+        : "/properties");
+    } catch (error) {
+      notify(error.response?.data?.message || error.response?.data?.msg || error.message || "Property upload failed.", 1);
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -215,25 +303,56 @@ const route= useRouter()
             </div>
 
             {/* OWNER */}
-            <div>
-              <label className="block mb-2 font-semibold text-gray-700">
-                Owner Name
-              </label>
-
-              <div className="relative">
-                <User
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
-                  size={20}
-                />
-
-                <input
-                  ref={ownerRef}
-                  type="text"
-                  placeholder="Enter owner name"
-                  className="w-full border border-gray-300 rounded-2xl pl-12 pr-5 py-4 bg-[#f7f5f0] outline-none focus:ring-2 focus:ring-black"
-                />
+            {!userLoaded ? (
+              <div className="rounded-2xl border border-[#d9cfb7] bg-[#f7f4ec] px-5 py-4 text-sm text-[#625b4d]">Loading owner information…</div>
+            ) : currentUser?.type === "Property Owner" ? (
+              <div className="rounded-2xl border border-[#d9cfb7] bg-[#f7f4ec] px-5 py-4 text-sm leading-6 text-[#625b4d]">
+                {profileLoading ? "Loading your saved owner details…" : "Your owner name and email are saved from your verified account and kept private on public listings."}
               </div>
-            </div>
+            ) : (
+              <>
+                <div>
+                  <label htmlFor="property-owner-email" className="mb-2 block font-semibold text-gray-700">
+                    Owner Email
+                  </label>
+                  <input
+                    id="property-owner-email"
+                    type="email"
+                    value={ownerEmail}
+                    onChange={(event) => {
+                      setOwnerEmail(event.target.value);
+                      setOwnerName("");
+                      if (stateRef.current) stateRef.current.value = "";
+                      if (locationRef.current) locationRef.current.value = "";
+                    }}
+                    onBlur={() => fetchOwnerDetails(ownerEmail)}
+                    required
+                    placeholder="owner@example.com"
+                    className="w-full rounded-2xl border border-gray-300 bg-[#f7f5f0] px-5 py-4 outline-none focus:ring-2 focus:ring-black"
+                  />
+                  <p className="mt-2 text-xs text-gray-500">
+                    {profileLoading ? "Loading saved owner details…" : "Enter a verified property owner email to load saved details."}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-2 block font-semibold text-gray-700">
+                    Owner Name
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                    <input
+                      value={ownerName}
+                      onChange={(event) => setOwnerName(event.target.value)}
+                      type="text"
+                      placeholder="Enter owner name"
+                      required
+                      className="w-full rounded-2xl border border-gray-300 bg-[#f7f5f0] py-4 pl-12 pr-5 outline-none focus:ring-2 focus:ring-black"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* PRICE */}
             <div>
@@ -341,26 +460,39 @@ const route= useRouter()
               ></textarea>
             </div>
 
-            {/* IMAGE */}
-            <div>
-              <label className="block mb-2 font-semibold text-gray-700">
-                Upload Property Image
-              </label>
-
-              <input
-                ref={front_imageRef}
-                type="file"
-                className="w-full border border-dashed border-gray-400 rounded-2xl px-5 py-4 bg-[#f7f5f0] cursor-pointer"
-              />
+            <div className="space-y-5">
+              <div>
+                <label className="block mb-2 font-semibold text-gray-700">Main Property Image (required)</label>
+                <input ref={front_imageRef} type="file" accept="image/*" required onChange={(event) => setFrontPreview(event.target.files?.[0] ? URL.createObjectURL(event.target.files[0]) : "")} className="w-full border border-dashed border-gray-400 rounded-2xl px-5 py-4 bg-[#f7f5f0] cursor-pointer" />
+                {frontPreview && <div className="relative mt-4 aspect-[4/3] max-h-[360px] overflow-hidden rounded-2xl border border-[#b99a5a]/30 bg-[#171a1f]">
+                  <PropertyMedia src={frontPreview} alt="Main property image preview" className="h-full w-full object-contain" />
+                  <button type="button" onClick={() => { front_imageRef.current.value = ""; setFrontPreview(""); }} className="absolute right-2 top-2 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-red-700 shadow" aria-label="Unselect main property image">Remove</button>
+                </div>}
+              </div>
+              <div>
+                <label className="block mb-2 font-semibold text-gray-700">Additional Images (up to 3)</label>
+                <input ref={other_imagesRef} type="file" accept="image/*" multiple onChange={(event) => setOtherPreviews(Array.from(event.target.files || []).slice(0, 3).map((file) => URL.createObjectURL(file)))} className="w-full border border-dashed border-gray-400 rounded-2xl px-5 py-4 bg-[#f7f5f0] cursor-pointer" />
+                {otherPreviews.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {otherPreviews.map((preview, index) => <div key={preview} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#b99a5a]/30 bg-[#171a1f]">
+                    <PropertyMedia src={preview} alt={`Additional property image preview ${index + 1}`} className="h-full w-full object-contain" />
+                    <button type="button" onClick={() => { const files = Array.from(other_imagesRef.current?.files || []); files.splice(index, 1); const transfer = new DataTransfer(); files.forEach((file) => transfer.items.add(file)); other_imagesRef.current.files = transfer.files; setOtherPreviews(files.map((file) => URL.createObjectURL(file))); }} className="absolute right-2 top-2 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-red-700 shadow" aria-label={`Unselect additional image ${index + 1}`}>Remove</button>
+                  </div>)}
+                </div>}
+              </div>
+              <div>
+                <label className="block mb-2 font-semibold text-gray-700">Property Video (optional)</label>
+                <input ref={property_videoRef} type="file" accept="video/mp4,video/webm,video/quicktime,.m4v,.ogv" className="w-full border border-dashed border-gray-400 rounded-2xl px-5 py-4 bg-[#f7f5f0] cursor-pointer" />
+              </div>
             </div>
 
             {/* BUTTON */}
             
             <button
               type="submit"
-              className="w-full bg-[#24231e] hover:bg-gray-800 text-white py-4 rounded-2xl text-lg font-semibold transition-all duration-300 hover:scale-[1.02] shadow-xl"
+              disabled={isSubmitting}
+              className="w-full rounded-2xl bg-[#24231e] py-4 text-lg font-semibold text-white shadow-xl transition-all duration-300 hover:bg-gray-800 hover:scale-[1.02] disabled:cursor-wait disabled:opacity-60"
             >
-              Add Property
+              {isSubmitting ? "Adding Property…" : "Add Property"}
             </button>
           
           </form>

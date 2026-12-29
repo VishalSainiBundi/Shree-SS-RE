@@ -45,6 +45,12 @@ const PropertySchema = new mongoose.Schema({
         type:String,
         required:true
     },
+    owner_email:{
+        type:String,
+        trim:true,
+        lowercase:true,
+        default:""
+    },
     status:{
         type:Boolean,
         default:true
@@ -58,13 +64,25 @@ const PropertySchema = new mongoose.Schema({
     other_image:{
         type:[String],
         default:[]
-        
-
+    },
+    other_image_public_ids:{
+      type:[String],
+      default:[]
     },
     front_image:{
         type:String,
-        
-
+    },
+    front_image_public_id:{
+      type:String,
+      default:""
+    },
+    property_video:{
+      type:String,
+      default:""
+    },
+    property_video_public_id:{
+      type:String,
+      default:""
     },
     description:{
         type:String,

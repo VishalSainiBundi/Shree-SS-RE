@@ -1,7 +1,7 @@
 const express=require("express")
-const { requireClientSession } = require("../helper/adminSession")
+const { requireAdmin, requireClientSession, optionalClientSession, requireAuthenticatedUser, optionalAdmin } = require("../helper/adminSession")
 
-const {status, getUser, login, verifyAdminLogin, requestPasswordReset, resetPassword, register,changePassword, userdelete,addAddress,updateAddress,deleteAddress, edituser, verify, resendOtp, visit_user, getAgentVisits, send_contact_email}=require("../controllers/userController");
+const {status, getUser, getUserAll, getAuthenticatedProfile, login, verifyAdminLogin, requestPasswordReset, resetPassword, register,changePassword, userdelete,addAddress,updateAddress,deleteAddress, edituser, verify, resendOtp, visit_user, getAgentVisits, getOwnerVisits, send_contact_email}=require("../controllers/userController");
 
 
 const UserRouter= express.Router();
@@ -12,21 +12,25 @@ UserRouter.post("/forgot-password", requestPasswordReset)
 UserRouter.post("/reset-password", resetPassword)
 
 UserRouter.get("/get",getUser)
+UserRouter.get("/profile/:email",requireAuthenticatedUser,getAuthenticatedProfile)
+
+UserRouter.get("/getall",requireAdmin,getUserAll)
 
 UserRouter.post("/register",register)
-UserRouter.post("/edituser/:id",edituser)
+UserRouter.post("/edituser/:id",optionalAdmin,edituser)
 UserRouter.post("/verify",verify)
 UserRouter.post("/resend-otp",resendOtp)
-UserRouter.post("/bookvisit",visit_user)
-UserRouter.get("/agent-visits/:email", getAgentVisits)
+UserRouter.post("/bookvisit", optionalClientSession, visit_user)
+UserRouter.get("/agent-visits/:email", requireAuthenticatedUser, getAgentVisits)
+UserRouter.get("/owner-visits/:email", requireAuthenticatedUser, getOwnerVisits)
 UserRouter.post("/send-email", requireClientSession, send_contact_email)
 
-UserRouter.patch("/status/:id",status)
+UserRouter.patch("/status/:id",requireAdmin,status)
 
 
 UserRouter.put("/change_password",changePassword)
 
-UserRouter.delete("/delete/:_id",userdelete)
+UserRouter.delete("/delete/:_id",requireAdmin,userdelete)
 
 UserRouter.patch("/add_address/:_id",addAddress)
 

@@ -2,10 +2,13 @@
 
 import Link from "next/link"
 import { useParams} from "next/navigation"
-import StatusBtn from "./statusBtn"
 import EditBtn from "./editbtn"
+import { useTranslation } from "@/i18n/useTranslation"
+import PropertyCardMedia from "@/components/web/PropertyCardMedia"
 
 export default function PersonalAgent({ agentData ,propertyData }) {
+  const { t } = useTranslation()
+  const ImgUrl = propertyData.imgUrl || ""
 
 
   const params = useParams()
@@ -13,7 +16,6 @@ export default function PersonalAgent({ agentData ,propertyData }) {
 
   const email= decodeURIComponent(decode)
 
-  const ImgUrl= propertyData.imgUrl
 
   // FIND AGENT
   const agent = agentData.find(
@@ -65,7 +67,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 </h1>
 
                 <p className="text-gray-300 mt-2 text-lg">
-                  Premium Property Agent
+                  {t("agent.premiumAgent")}
                 </p>
 
                 {/* REVIEW */}
@@ -76,7 +78,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                   </h2>
 
                   <p className="text-gray-300 mt-1">
-                    Client Reviews
+                    {t("agent.clientReviews")}
                   </p>
 
                 </div>
@@ -89,7 +91,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 <div className="bg-white/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Contact Number
+                    {t("agent.contactNumber")}
                   </p>
 
                   <h3 className="text-xl font-semibold mt-1">
@@ -101,7 +103,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 <div className="bg-white/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Email Address
+                    {t("agent.emailAddress")}
                   </p>
 
                   <h3 className="text-lg font-semibold mt-1 break-all">
@@ -113,7 +115,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 <div className="bg-white/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Location
+                    {t("agent.locationLabel")}
                   </p>
 
                   <h3 className="text-xl font-semibold mt-1">
@@ -139,11 +141,11 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 <div>
 
                   <h2 className="text-5xl font-black text-gray-900">
-                    About Agent
+                    {t("agent.aboutAgent")}
                   </h2>
 
                   <p className="text-gray-500 mt-3 text-lg">
-                    Trusted real estate consultant with premium property listings.
+                    {t("agent.aboutText")}
                   </p>
 
                 </div>
@@ -155,7 +157,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                   </h3>
 
                   <p className="text-gray-500 mt-1">
-                    Properties Listed
+                    {t("agent.propertiesListed")}
                   </p>
 
                 </div>
@@ -166,11 +168,11 @@ export default function PersonalAgent({ agentData ,propertyData }) {
               <div className="mt-10 bg-[#f8fafc] rounded-[30px] p-8 border border-gray-100">
 
                 <h3 className="text-3xl font-bold text-black mb-5">
-                  Agent Description
+                  {t("agent.descriptionHeading")}
                 </h3>
 
                 <p className="text-gray-600 leading-9 text-lg">
-                  {agent.description || "Professional real estate agent specializing in luxury villas, apartments, rental homes, and commercial properties. Helping clients find premium properties with trusted guidance and expert consultation."}
+                  {agent.description || t("agent.descriptionFallback")}
                 </p>
 
               </div>
@@ -181,11 +183,11 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                 <div className="flex items-center justify-between mb-8">
 
                   <h2 className="text-4xl font-black text-black">
-                    Property List
+                    {t("agent.propertyList")}
                   </h2>
 
                   <span className="bg-black text-white px-5 py-2 rounded-full text-sm">
-                    {agentProperties.length} Properties
+                    {t("agent.propertiesCount", { count: agentProperties.length })}
                   </span>
 
                 </div>
@@ -202,11 +204,7 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                       {/* IMAGE */}
                       <div className="overflow-hidden">
 
-                        <img
-                          src={`${ImgUrl}front_image/${item.front_image}`}
-                          alt={item.name}
-                          className="w-full h-64 object-cover group-hover:scale-110 transition-all duration-700"
-                        />
+                        <PropertyCardMedia property={item} baseUrl={ImgUrl} className="aspect-[4/3] w-full" />
 
                       </div>
 
@@ -266,16 +264,18 @@ export default function PersonalAgent({ agentData ,propertyData }) {
                         {/* PRICE */}
                         <div className=" flex items-center justify-between mt-1">
 
-                          <StatusBtn className="cursor-pointer"
-                      status={item.status}
-                      id={item._id}
-                      flag="0"
-                      lable="status"
-                    url="property/"
-                    />
+                          <span
+                            className={`px-5 py-2.5 rounded-xl text-sm font-semibold border ${
+                              item.status
+                                ? "bg-green-500/10 text-green-600 border-green-500"
+                                : "bg-red-500/10 text-red-500 border-red-500/20"
+                            }`}
+                          >
+                            {item.status ? "Active" : "Inactive"}
+                          </span>
                           <Link href={`/agent/${item._id}`}>
                           <button className="cursor-pointer bg-black text-white px-6 py-3 rounded-2xl font-semibold hover:bg-gray-800 transition-all duration-300">
-                            View
+                            {t("agent.view")}
                           </button>
                           </Link>
 

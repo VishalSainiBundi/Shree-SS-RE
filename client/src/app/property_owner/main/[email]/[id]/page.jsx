@@ -1,11 +1,5 @@
-import OwnerView from "@/components/owner/view"
-import getProperty from "@/api_calls/getproperty"
+import OwnerPropertyView from "@/components/owner/OwnerPropertyView";
 
-const ownerView=  async () => {
-
-    const property= await getProperty()
-
-    return(<OwnerView Property={property}/>)
+export default function OwnerPropertyViewPage() {
+  return <OwnerPropertyView />;
 }
-
-export default ownerView

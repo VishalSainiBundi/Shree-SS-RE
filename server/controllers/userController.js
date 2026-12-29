@@ -1,6 +1,7 @@
 
 const Usermodel = require('../models/userModel')
 const VistModel = require('../models/visitModel')
+const Propertymodel = require('../models/propertModel')
 const message = require('../helper/message')
 const {decryptPassword} = require("../helper/password")
 const bcryptjs = require("bcryptjs")
@@ -25,7 +26,8 @@ const passwordsMatch = async (password, storedPassword) => {
 
 const getUser = async (req, res) => {
     try {
-        const user = await Usermodel.find({ status: true }).select("name type email status verify image state location is_top gender profession exprince dob address createdAt updatedAt")
+        // PUBLIC endpoint: Inactive accounts must never be exposed here.
+        const user = await Usermodel.find({ status: true }).select("name type email number status verify image state location is_top gender profession exprince dob address createdAt updatedAt")
 
         res.send({
             msg: "All members",
@@ -37,6 +39,46 @@ const getUser = async (req, res) => {
         res.send(message.error)
     }
 }
+
+// ADMIN endpoint: returns every account, Active and Inactive, for the admin panel.
+const getUserAll = async (req, res) => {
+    try {
+        const user = await Usermodel.find().select("name type email number status verify image state location is_top gender profession exprince dob address createdAt updatedAt")
+
+        res.send({
+            msg: "All members",
+            flag: 0,
+            user
+        })
+    } catch (error) {
+        console.log(error.message)
+        res.send(message.error)
+    }
+}
+
+const getAuthenticatedProfile = async (req, res) => {
+    const requestedEmail = String(req.params.email || "").trim().toLowerCase();
+    const sessionEmail = String(req.authenticatedUser?.email || "").trim().toLowerCase();
+    const isSelf = requestedEmail === sessionEmail;
+    const canLookupOwner = req.authenticatedUser?.type === "Agent";
+    if (!sessionEmail || (!isSelf && !canLookupOwner)) {
+        return res.status(403).json({ flag: 1, message: "You are not allowed to load this profile." });
+    }
+    try {
+        const email = isSelf ? sessionEmail : requestedEmail;
+        const filter = { email, status: true, verify: true };
+        if (!isSelf) filter.type = "Property Owner";
+        const projection = isSelf
+            ? "name email type number gender dob state location address profession exprince image"
+            : "name email state location";
+        const user = await Usermodel.findOne(filter).select(projection);
+        if (!user) return res.status(404).json({ flag: 1, message: "Profile not found." });
+        return res.json({ flag: 0, user });
+    } catch (error) {
+        console.error("Profile lookup failed:", error.message);
+        return res.status(500).json({ flag: 1, message: "Could not load profile details." });
+    }
+};
 
 const login = async (req, res) => {
     const data = req.body
@@ -682,9 +724,14 @@ const edituser = async (req, res) => {
             id_proof: req.body.id_proof,
             id_proofType: req.body.id_proofType,
             image: req.body.image,
-            type: req.body.type,
-            status: req.body.status,
-            is_top: req.body.is_top,
+        }
+
+        // Role, Active/Inactive and featured flags are admin-only controls.
+        // Public profile edits (owner/agent self-service) cannot change them.
+        if (req.isAdmin) {
+            data.type = req.body.type
+            data.status = req.body.status === true || req.body.status === "true"
+            data.is_top = req.body.is_top === true || req.body.is_top === "true"
         }
 
         await Usermodel.findByIdAndUpdate(id, data)
@@ -699,39 +746,86 @@ const edituser = async (req, res) => {
 const visit_user = async (req, res) => {
   try {
     const data = req.body;
+    const client = req.authenticatedClient || {
+      name: String(data.name || "").trim(),
+      email: String(data.email || "").trim().toLowerCase(),
+    };
+    if (!client.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email || "")) {
+      return res.status(400).json({ msg: "Enter your name and a valid email address to book a visit.", flag: 1 });
+    }
+    const property = await Propertymodel.findOne({ _id: data.propertyId, status: true });
+    if (!property) return res.status(404).json({ msg: "Property is not available for booking.", flag: 1 });
+    const visitDate = new Date(data.visitDate);
+    const latestVisitDate = new Date();
+    latestVisitDate.setDate(latestVisitDate.getDate() + 15);
+    latestVisitDate.setHours(23, 59, 59, 999);
+    if (!Number.isFinite(visitDate.getTime()) || visitDate <= new Date() || visitDate > latestVisitDate) {
+      return res.status(400).json({ msg: "Choose a future visit date within the next 15 days.", flag: 1 });
+    }
+    const indiaTime = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(visitDate).filter((part) => part.type === "hour" || part.type === "minute").map(({ type, value }) => [type, Number(value)]));
+    if (indiaTime.hour < 9 || indiaTime.hour > 20 || (indiaTime.hour === 20 && indiaTime.minute > 0)) {
+      return res.status(400).json({ msg: "Booking time is only between 9:00 AM and 8:00 PM.", flag: 1 });
+    }
+    if (!/^[6-9]\d{9}$/.test(String(data.contact || "").trim())) {
+      return res.status(400).json({ msg: "Please enter a valid 10-digit contact number.", flag: 1 });
+    }
+
+    const normalizeName = (value) => String(value || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const ownerValue = String(property.owner || "").trim();
+    const [owner, assignedAgent] = await Promise.all([
+      ownerValue ? Usermodel.findOne({
+        type: "Property Owner",
+        $or: [
+          { name: new RegExp(`^${normalizeName(ownerValue)}$`, "i") },
+          { email: ownerValue.toLowerCase() },
+        ],
+      }).select("name email") : null,
+      property.agent ? Usermodel.findOne({
+        type: "Agent",
+        name: new RegExp(`^${normalizeName(property.agent)}$`, "i"),
+      }).select("name email") : null,
+    ]);
+    const ownerEmail = property.owner_email?.toLowerCase() || owner?.email?.toLowerCase() || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerValue) ? ownerValue.toLowerCase() : "");
 
     const bookVisit = new VistModel({
-      name: data.name,
-      email: data.email,
-      owner_email:data.owner_email,
-      agent_email:data.agent_email,
-      visitDate: data.visitDate,
-      agentName: data.agentName || "",
-      propertyType: data.propertyType || "",
-      state: data.state || "",
-      city: data.city || "",
-      location: data.location || "",
+      name: client.name,
+      email: client.email,
+      contact: String(data.contact || "").trim(),
+      owner_email: ownerEmail,
+      agent_email: assignedAgent?.email.toLowerCase() || "",
+      visitDate,
+      agentName: assignedAgent?.name || "",
+      propertyName: property.name || "",
+      propertyType: property.propertyType || property.type || "",
+      state: property.state || "",
+      city: property.city || "",
+      location: property.location || "",
     });
 
     const savedVisit = await bookVisit.save();
 
 
     await sendVisitBookedEmail(
-      data.email,              // email
-      data.name,               // name
-      data.propertyName || "", // property name
-      data.visitDate,          // visit date
-      data.agentName || "",    // agent name
-      savedVisit._id  ,
-      data. agent_email,
-      data.owner_email
-             // booking id
+      client.email,
+      client.name,
+      property.name || "",
+      savedVisit.visitDate,
+      assignedAgent?.name || "",
+      savedVisit._id,
+      assignedAgent?.email,
+      ownerEmail
     );
 
 
     res.status(201).json({
       msg: "Visit booked successfully",
       flag: 0,
+      ownerNotified: Boolean(ownerEmail),
       visit: savedVisit,
     });
 
@@ -740,10 +834,16 @@ const visit_user = async (req, res) => {
 
     console.log(error);
 
+    if (error?.code === 11000 && error?.keyPattern?.email) {
+      return res.status(409).json({
+        msg: "A visit request with this email is already on file. Please contact our team if you need to arrange another visit.",
+        flag: 1,
+      });
+    }
+
     res.status(500).json({
-      msg: "Something went wrong",
+      msg: "We couldn’t complete your visit booking right now. Please try again in a moment.",
       flag: 1,
-      error: error.message,
     });
 
   }
@@ -751,13 +851,29 @@ const visit_user = async (req, res) => {
 
 const getAgentVisits = async (req, res) => {
   try {
-    const agent = await Usermodel.findOne({ email: req.params.email?.trim().toLowerCase(), type: "Agent" }).select("email");
-    if (!agent) return res.status(404).json({ flag: 1, message: "Agent not found" });
-    const visits = await VistModel.find({ agent_email: agent.email }).sort({ visitDate: 1 });
+    const email = req.params.email?.trim().toLowerCase();
+    if (req.authenticatedUser.type !== "Admin" && (req.authenticatedUser.type !== "Agent" || req.authenticatedUser.email.toLowerCase() !== email)) {
+      return res.status(403).json({ flag: 1, message: "You can only view visits assigned to your account." });
+    }
+    const visits = await VistModel.find({ agent_email: email }).sort({ visitDate: 1 });
     return res.json({ flag: 0, visits });
   } catch (error) {
     console.error("Could not load agent visits:", error.message);
     return res.status(500).json({ flag: 1, message: "Could not load client visits" });
+  }
+};
+
+const getOwnerVisits = async (req, res) => {
+  try {
+    const email = req.params.email?.trim().toLowerCase();
+    if (req.authenticatedUser.type !== "Admin" && (req.authenticatedUser.type !== "Property Owner" || req.authenticatedUser.email.toLowerCase() !== email)) {
+      return res.status(403).json({ flag: 1, message: "You can only view visits for your properties." });
+    }
+    const visits = await VistModel.find({ owner_email: email }).sort({ visitDate: 1 });
+    return res.json({ flag: 0, visits });
+  } catch (error) {
+    console.error("Could not load owner visits:", error.message);
+    return res.status(500).json({ flag: 1, message: "Could not load property visits." });
   }
 };
 
@@ -770,7 +886,7 @@ const send_contact_email = async (req, res) => {
     return res.status(400).json({ message: "A message is required." });
   }
 
-  const agent = agentId ? await Usermodel.findOne({ _id: agentId, type: "agent", status: true }).select("email") : null;
+  const agent = agentId ? await Usermodel.findOne({ _id: agentId, type: "Agent", status: true }).select("email") : null;
   if (agentId && !agent) {
     return res.status(404).json({ message: "Selected agent was not found." });
   }
@@ -782,4 +898,4 @@ const send_contact_email = async (req, res) => {
 
   return res.status(200).json({ message: "Your message has been sent." });
 };
-module.exports = {visit_user, getAgentVisits, send_contact_email, login, verifyAdminLogin, requestPasswordReset, resetPassword, verify, resendOtp, edituser, register, getUser, changePassword, userdelete, addAddress, updateAddress, deleteAddress, status }
+module.exports = {visit_user, getAgentVisits, getOwnerVisits, send_contact_email, login, verifyAdminLogin, requestPasswordReset, resetPassword, verify, resendOtp, edituser, register, getUser, getUserAll, getAuthenticatedProfile, changePassword, userdelete, addAddress, updateAddress, deleteAddress, status }

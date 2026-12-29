@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@/i18n/useTranslation";
 
 export default function SearchSection({ agentData = [] }) {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -54,7 +56,7 @@ export default function SearchSection({ agentData = [] }) {
   const handleSearch = () => {
 
     if (!name || !state || !location) {
-      alert("Please fill all fields");
+      alert(t("common.fillAllFields"));
       return;
     }
 
@@ -96,7 +98,7 @@ export default function SearchSection({ agentData = [] }) {
             <div className="flex flex-col">
 
               <label className="text-sm font-semibold text-gray-500 mb-2">
-                State
+                {t("agentSearch.state")}
               </label>
 
               <select
@@ -122,7 +124,7 @@ export default function SearchSection({ agentData = [] }) {
               >
 
                 <option value="">
-                  Select State
+                  {t("agentSearch.selectState")}
                 </option>
 
                 {
@@ -146,7 +148,7 @@ export default function SearchSection({ agentData = [] }) {
             <div className="flex flex-col">
 
               <label className="text-sm font-semibold text-gray-500 mb-2">
-                Location
+                {t("agentSearch.location")}
               </label>
 
 
@@ -167,7 +169,7 @@ export default function SearchSection({ agentData = [] }) {
               >
 
                 <option value="">
-                  Select Location
+                  {t("agentSearch.selectLocation")}
                 </option>
 
 
@@ -193,7 +195,7 @@ export default function SearchSection({ agentData = [] }) {
             <div className="flex flex-col">
 
               <label className="text-sm font-semibold text-gray-500 mb-2">
-                Agent Name
+                {t("agentSearch.agentName")}
               </label>
 
 
@@ -214,7 +216,7 @@ export default function SearchSection({ agentData = [] }) {
               >
 
                 <option value="">
-                  Select Agent
+                  {t("agentSearch.selectAgent")}
                 </option>
 
 
@@ -258,7 +260,7 @@ export default function SearchSection({ agentData = [] }) {
                 "
               >
 
-                Search Agent
+                {t("agentSearch.searchAgent")}
 
               </button>
 

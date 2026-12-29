@@ -30,6 +30,7 @@ export default function AdminOtpPage() {
       sessionStorage.removeItem("userSessionToken");
       sessionStorage.setItem("adminSessionToken", response.data.sessionToken || "");
       sessionStorage.setItem("adminOtpVerified", "true");
+      document.cookie = `adminSessionToken=${encodeURIComponent(response.data.sessionToken)}; path=/; max-age=${12 * 60 * 60}; samesite=lax`;
       if (process.env.NODE_ENV !== "production") console.info("[Auth] Admin login successful", { accountType: "Admin" });
       dispatch(login(user));
       router.replace("/admin");

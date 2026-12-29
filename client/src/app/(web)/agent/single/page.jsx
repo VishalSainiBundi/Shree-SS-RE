@@ -29,6 +29,7 @@ export default async function SearchPage({ searchParams }) {
     <SingleAgentPage
       agentData={dataJson.Agent || []}
       propertyData={propertyJson.data || []}
+      imageBaseUrl={propertyJson.imgUrl || ""}
       location={searchParams.location || ""}
       name={searchParams.name || ""}
       state={searchParams.state || ""}

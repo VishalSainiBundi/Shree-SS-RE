@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { axiosApiInstance, notify } from "@/helper/helper";
+import { useTranslation } from "@/i18n/useTranslation";
 
 export default function ContactPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const user = useSelector((state) => state.user.user);
   const [sending, setSending] = useState(false);
@@ -14,7 +17,7 @@ export default function ContactPage() {
     event.preventDefault();
     const sessionToken = sessionStorage.getItem("userSessionToken");
     if (!user?.email || user.type !== "Client" || !sessionToken) {
-      notify("Please log in with your Client account to send a message.", 1);
+      notify(t("contact.loginClient"), 1);
       router.push(`/auth?redirect=${encodeURIComponent("/contect")}`);
       return;
     }
@@ -22,7 +25,7 @@ export default function ContactPage() {
     const form = event.currentTarget;
     const message = new FormData(form).get("message");
     if (!message?.trim()) {
-      notify("Please enter a message.", 1);
+      notify(t("contact.messageRequired"), 1);
       return;
     }
 
@@ -31,14 +34,14 @@ export default function ContactPage() {
       const response = await axiosApiInstance.post("/user/send-email", { message }, {
         headers: { Authorization: `Bearer ${sessionToken}` },
       });
-      notify(response.data.message || "Message sent successfully.", 0);
+      notify(response.data.message || t("contact.sent"), 0);
       form.reset();
     } catch (error) {
       if (error.response?.status === 401 || error.response?.status === 403) {
-        notify("Please log in with your Client account to send a message.", 1);
+        notify(t("contact.loginClient"), 1);
         router.push(`/auth?redirect=${encodeURIComponent("/contect")}`);
       } else {
-        notify(error.response?.data?.message || "Unable to send your message. Please try again.", 1);
+        notify(error.response?.data?.message || t("contact.sendFail"), 1);
       }
     } finally {
       setSending(false);
@@ -52,9 +55,11 @@ export default function ContactPage() {
       <section className="relative h-[450px] flex items-center justify-center text-center px-6 overflow-hidden">
 
         <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=crop"
-          alt="hero"
-          className="absolute inset-0 w-full h-full object-cover"
+          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=max"
+          alt="Full view of a contemporary residence"
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full bg-[#171713] object-contain object-top"
         />
 
         <div className="absolute inset-0 bg-[#24231e]/70" />
@@ -62,18 +67,17 @@ export default function ContactPage() {
         <div className="relative z-10 max-w-4xl">
 
           <p className="text-white/70 uppercase tracking-[5px] text-sm mb-4">
-            Get In Touch
+            {t("contact.heroEyebrow")}
           </p>
 
           <h1 className="text-white text-5xl md:text-7xl font-bold leading-tight">
-            Contact Our
+            {t("contact.heroTitleA")}
             <br />
-            Real Estate Team
+            {t("contact.heroTitleB")}
           </h1>
 
           <p className="text-white/70 text-lg mt-6 max-w-2xl mx-auto">
-            Connect with our experts for luxury properties, premium residences,
-            modern villas, and investment opportunities.
+            {t("contact.heroSub")}
           </p>
 
         </div>
@@ -91,19 +95,17 @@ export default function ContactPage() {
           <div className="bg-[#fcfbf8] rounded-[35px] shadow-2xl p-10 md:p-14">
 
             <p className="uppercase tracking-[5px] text-gray-400 text-sm">
-              Contact Information
+              {t("contact.infoLabel")}
             </p>
 
             <h2 className="text-4xl md:text-5xl font-bold mt-5 leading-tight">
-              Let’s Discuss
+              {t("contact.discussA")}
               <br />
-              Your Dream Home
+              {t("contact.discussB")}
             </h2>
 
             <p className="text-gray-500 text-lg mt-6 leading-relaxed">
-              Our real estate experts are available to guide you through
-              premium property deals, luxury villas, elegant apartments,
-              and modern family homes across India.
+              {t("contact.guidance")}
             </p>
 
 
@@ -117,12 +119,11 @@ export default function ContactPage() {
 
                 <div>
                   <h3 className="text-2xl font-bold">
-                    Office Address
+                    {t("contact.office")}
                   </h3>
 
                   <p className="text-gray-500 text-lg mt-2">
-                    24 Luxury Street, Jaipur,
-                    Rajasthan, India
+                    {t("contact.officeValue")}
                   </p>
                 </div>
 
@@ -137,7 +138,7 @@ export default function ContactPage() {
 
                 <div>
                   <h3 className="text-2xl font-bold">
-                    Phone Number
+                    {t("contact.phone")}
                   </h3>
 
                   <p className="text-gray-500 text-lg mt-2">
@@ -156,7 +157,7 @@ export default function ContactPage() {
 
                 <div>
                   <h3 className="text-2xl font-bold">
-                    Email Address
+                    {t("contact.email")}
                   </h3>
 
                   <p className="text-gray-500 text-lg mt-2">
@@ -173,24 +174,24 @@ export default function ContactPage() {
 
           {/* Contact Form */}
           <div className="bg-[#fcfbf8] rounded-[35px] shadow-2xl p-10 md:p-14">
-            <p className="uppercase tracking-[5px] text-gray-400 text-sm">Send Message</p>
-            <h2 className="text-4xl font-bold mt-5">Contact Form</h2>
+            <p className="uppercase tracking-[5px] text-gray-400 text-sm">{t("contact.sendLabel")}</p>
+            <h2 className="text-4xl font-bold mt-5">{t("contact.formTitle")}</h2>
 
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-10">
-              <input type="text" placeholder="First Name" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all" />
-              <input type="text" placeholder="Last Name" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all" />
-              <input type="email" placeholder="Email Address" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2" />
-              <input type="text" placeholder="Phone Number" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2" />
+              <input type="text" placeholder={t("contact.firstName")} className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all" />
+              <input type="text" placeholder={t("contact.lastName")} className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all" />
+              <input type="email" placeholder={t("contact.emailPlaceholder")} className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2" />
+              <input type="text" placeholder={t("contact.phonePlaceholder")} className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2" />
               <select name="propertyType" defaultValue="" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2">
-                <option value="">Select Property Type</option>
-                <option>Villa</option>
-                <option>Apartment</option>
-                <option>Luxury Home</option>
-                <option>Residency</option>
+                <option value="">{t("contact.selectPropertyType")}</option>
+                <option>{t("contact.optionVilla")}</option>
+                <option>{t("contact.optionApartment")}</option>
+                <option>{t("contact.optionLuxury")}</option>
+                <option>{t("contact.optionResidency")}</option>
               </select>
-              <textarea name="message" required rows="6" placeholder="Write Your Message" className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2 resize-none" />
+              <textarea name="message" required rows="6" placeholder={t("contact.writeMessage")} className="bg-[#f8fafc] border border-[#e5e0d5] rounded-2xl px-5 py-4 outline-none focus:border-black transition-all md:col-span-2 resize-none" />
               <button type="submit" disabled={sending} className="w-full md:col-span-2 mt-3 bg-[#24231e] text-white py-5 rounded-2xl text-lg font-semibold hover:bg-gray-900 transition-all duration-300 hover:scale-[1.02] disabled:opacity-60">
-                {sending ? "Sending..." : "Send Message"}
+                {sending ? t("contact.sending") : t("contact.sendBtn")}
               </button>
             </form>
           </div>
@@ -206,24 +207,21 @@ export default function ContactPage() {
         <div className="max-w-7xl mx-auto bg-[#24231e] rounded-[40px] p-12 md:p-20 text-center text-white">
 
           <p className="uppercase tracking-[5px] text-white/60 text-sm">
-            Luxury Living
+            {t("contact.bannerEyebrow")}
           </p>
 
           <h2 className="text-4xl md:text-6xl font-bold mt-5 leading-tight">
-            Your Perfect
+            {t("contact.bannerTitleA")}
             <br />
-            Property Awaits
+            {t("contact.bannerTitleB")}
           </h2>
 
           <p className="text-white/70 text-lg mt-6 max-w-2xl mx-auto">
-            Explore premium villas, modern apartments, luxury residences,
-            and investment-ready properties with our expert guidance.
+            {t("contact.bannerSub")}
           </p>
-<a href="/properties">
-          <button className="mt-10 bg-[#fcfbf8] text-black px-10 py-4 rounded-2xl font-semibold hover:scale-105 transition-all duration-300">
-            Explore Properties
-          </button>
-</a>
+<Link href="/properties" className="mt-10 inline-flex rounded-2xl bg-[#fcfbf8] px-10 py-4 font-semibold text-black transition-all duration-300 hover:scale-105">
+            {t("contact.explore")}
+          </Link>
         </div>
 
       </section>

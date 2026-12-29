@@ -1,10 +1,12 @@
-import getProperty from "@/api_calls/getproperty"
+import Link from "next/link";
+import getAdminProperty from "@/api_calls/getAdminProperty"
 import getUserData from "@/api_calls/getUserData"
+import PropertyCardMedia from "@/components/web/PropertyCardMedia";
 
 export default async function RealEstateAdminDashboard() {
 
 
-const propertiesdata= await getProperty()
+const propertiesdata= await getAdminProperty()
   const properties= propertiesdata.data
   const ImgUrl = propertiesdata.imgUrl || propertiesdata.ImgUrl || ""
   const usersData = await getUserData()
@@ -79,6 +81,16 @@ const propertiesdata= await getProperty()
         </header>
 
         <section className="p-6 md:p-10 space-y-10 mt-25">
+          {propertiesdata?.unauthorized && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
+              <p className="text-sm text-amber-800">
+                Admin session expired. Sign in again to load every property, including Inactive listings.
+              </p>
+              <Link href="/admin-login" className="text-sm font-semibold text-amber-900 underline whitespace-nowrap">
+                Sign in again
+              </Link>
+            </div>
+          )}
           {/* Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {stats.map((item, index) => (
@@ -122,9 +134,9 @@ const propertiesdata= await getProperty()
                   </p>
                 </div>
 
-                <button className="bg-cyan-500 text-black px-5 py-3 rounded-2xl font-semibold hover:scale-105 transition-all">
-                  Download Report
-                </button>
+                <Link href="/admin/property" className="rounded-2xl bg-cyan-500 px-5 py-3 font-semibold text-black transition-all hover:scale-105">
+                  Open Property Register
+                </Link>
               </div>
 
               <div className="h-80 flex items-end gap-5">
@@ -191,22 +203,18 @@ const propertiesdata= await getProperty()
                 </p>
               </div>
 
-              <button className="bg-gradient-to-r from-cyan-500 to-blue-500 text-black px-6 py-3 rounded-2xl font-bold hover:scale-105 transition-all">
+              <Link href="/add_property" className="rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-500 px-6 py-3 font-bold text-black transition-all hover:scale-105">
                 + Add Property
-              </button>
+              </Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
               {properties.map((property) => (
                 <div
-                  key={property.id}
+                  key={property._id}
                   className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 shadow-xl"
                 >
-                  <img
-                    src={`${ImgUrl}front_image/${property.front_image}`}
-                    alt={property.name}
-                    className="w-full h-60 object-cover"
-                  />
+                  <PropertyCardMedia property={property} baseUrl={ImgUrl} className="aspect-[4/3] w-full" />
 
                   <div className="p-6">
                     <div className="flex items-center justify-between">
@@ -216,12 +224,12 @@ const propertiesdata= await getProperty()
 
                       <span
                         className={`px-4 py-2 rounded-full text-sm font-semibold ${
-                          property.status === "Available"
+                          property.status
                             ? "bg-green-500/20 text-green-400"
                             : "bg-red-500/20 text-red-400"
                         }`}
                       >
-                        {property.status}
+                        {property.status ? "Active" : "Inactive"}
                       </span>
                     </div>
 
@@ -234,9 +242,9 @@ const propertiesdata= await getProperty()
                         {property.price}
                       </h5>
 
-                      <button className="bg-white text-black px-5 py-3 rounded-2xl font-semibold hover:scale-105 transition-all">
+                      <Link href={`/view/${property._id}`} className="rounded-2xl bg-white px-5 py-3 font-semibold text-black transition-all hover:scale-105">
                         View Details
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>

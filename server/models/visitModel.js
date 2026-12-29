@@ -1,5 +1,4 @@
 ﻿const mongoose= require('mongoose')
-const { type } = require('os')
 
 const visitSchema= new mongoose.Schema(
     {
@@ -18,7 +17,7 @@ const visitSchema= new mongoose.Schema(
 
 owner_email:{
  type: String,
-      required: true,
+      default: "",
       
       trim: true,
             
@@ -26,7 +25,7 @@ owner_email:{
 
 agent_email:{
      type: String,
-      required: true,
+      default: "",
       
       trim: true,
             
@@ -66,19 +65,21 @@ agent_email:{
       type: String,
       default: "",
     },
+    propertyName: { type: String, default: "" },
     contact:{
         type:String,
-        unique:true,
-        sparse:true
+        default:"",
     },
     createdAt: {
     type: Date,
     default: Date.now,
-    expires: 2592000,
   },
 
     }
 )
+
+// Remove each visit 24 hours after its scheduled visit time.
+visitSchema.index({ visitDate: 1 }, { expireAfterSeconds: 86400 });
 
 const VistModel= mongoose.model("visit",visitSchema)
 module.exports= VistModel

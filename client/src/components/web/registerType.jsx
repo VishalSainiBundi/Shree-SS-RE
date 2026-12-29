@@ -43,26 +43,25 @@ const RegisterType = () => {
     <>
       {!user ? (
         <>
-          <Link href="/auth">
-            <button type="button" className="px-6 py-2.5 text-white font-medium cursor-pointer bg-[#24231e] rounded-xl hover:bg-gray-800 transition shadow-md">
-              {t("auth.login")}
-            </button>
+          <Link href="/auth" className="inline-flex h-10 items-center justify-center rounded-full border border-[#c9b989] px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#514733] transition hover:border-[#8f7138] hover:bg-[#f2ecdd] hover:text-[#765c2c] xl:px-5 xl:text-[11px]">
+            {t("auth.login")}
           </Link>
-          <button type="button" onClick={() => { setOpen(true); setRoleError(false); }} className="px-6 py-3 bg-[#24231e] text-white rounded-xl font-semibold cursor-pointer hover:bg-gray-800 transition duration-300 shadow-lg">
+          <button type="button" onClick={() => { setOpen(true); setRoleError(false); }} className="inline-flex h-10 items-center justify-center rounded-full bg-[#24231e] px-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_5px_14px_rgba(36,35,30,0.16)] transition hover:bg-[#8f7138] xl:px-5 xl:text-[11px]">
             {t("auth.register")}
           </button>
         </>
       ) : (
         <>
-          <span>{user.name}</span>
+          <span className="max-w-28 truncate text-xs font-semibold text-[#49453c]" title={user.name}>{user.name}</span>
           {["Agent", "Property Owner"].includes(user.type) && (
-            <Link href="/add_property">
-              <button type="button" className="px-6 py-3 bg-[#24231e] text-white rounded-xl font-semibold cursor-pointer hover:bg-gray-800 transition duration-300 shadow-lg">
-                {t("auth.addProperty")}
-              </button>
+            <Link
+              href={user.type === "Property Owner" ? `/property_owner/main/${encodeURIComponent(user.email || "")}` : "/add_property"}
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#24231e] px-4 text-[10px] font-semibold uppercase tracking-[0.1em] text-white shadow-[0_5px_14px_rgba(36,35,30,0.16)] transition hover:bg-[#8f7138] xl:px-5 xl:text-[11px]"
+            >
+              {user.type === "Property Owner" ? "Dashboard" : t("auth.addProperty")}
             </Link>
           )}
-          <button type="button" onClick={logoutHandler} className="px-6 py-3 bg-red-600 text-white rounded-xl font-semibold cursor-pointer hover:bg-red-700 transition duration-300 shadow-lg">
+          <button type="button" onClick={logoutHandler} className="inline-flex h-10 items-center justify-center rounded-full border border-[#e7d8d2] px-4 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#985847] transition hover:border-[#b86e57] hover:bg-[#fbefeb] xl:px-5 xl:text-[11px]">
             {t("auth.logout")}
           </button>
         </>

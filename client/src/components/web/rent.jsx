@@ -3,11 +3,12 @@
 import formatIndianPrice from "@/app/aap"
 import Link from "next/link"
 import { useState } from "react"
+import { useTranslation } from "@/i18n/useTranslation"
+import PropertyCardMedia from "@/components/web/PropertyCardMedia"
 
 const RentPage = ({properties}) => {
-
-const ImgUrl= properties.imgUrl
-
+  const { t } = useTranslation()
+  const ImgUrl = properties.imgUrl || ""
   const [show, setShow] = useState(6)
 
   const dataAdd = () => {
@@ -28,15 +29,15 @@ const ImgUrl= properties.imgUrl
         <div className="mb-14 text-center">
 
           <p className="uppercase tracking-[5px] text-gray-400 text-sm">
-            Premium Rentals
+            {t("list.rentEyebrow")}
           </p>
 
           <h1 className="text-5xl md:text-6xl font-bold mt-4">
-            Rent Properties
+            {t("list.rentTitle")}
           </h1>
 
           <p className="text-gray-500 text-lg mt-5 max-w-2xl mx-auto">
-            Explore luxury apartments, villas, and premium rental homes across India.
+            {t("list.rentSub")}
           </p>
 
         </div>
@@ -55,17 +56,13 @@ const ImgUrl= properties.imgUrl
           {/* IMAGE */}
           <div className="relative overflow-hidden">
 
-            <img
-              src={`${ImgUrl}front_image/${item.front_image}`}
-              alt={item.name}
-              className="w-full h-64 sm:h-72 object-cover group-hover:scale-110 transition duration-700"
-            />
+            <PropertyCardMedia property={item} baseUrl={ImgUrl} className="aspect-[4/3] w-full" />
 
             {/* Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
 
             {/* Badge */}
-            <div className="absolute top-4 left-4">
+            <div className="pointer-events-none absolute left-4 top-4 z-30">
 
               <span className="bg-[#24231e]/50 backdrop-blur-md text-white px-4 py-2 rounded-full text-xs font-semibold border border-white/20 shadow-lg">
                 {item.type}
@@ -86,7 +83,7 @@ const ImgUrl= properties.imgUrl
               </h3>
 
               <span className="text-xl font-extrabold text-black whitespace-nowrap">
-                ₹ {formatIndianPrice(item.price)}
+                ₹ {item?.price ? formatIndianPrice(item.price) : t("common.priceNotAvailable")}
               </span>
 
             </div>
@@ -122,7 +119,7 @@ const ImgUrl= properties.imgUrl
 
                 <span className="relative z-10 flex items-center justify-center gap-2">
 
-                  View Details
+                  {t("common.viewDetails")}
 
                   <span className="group-hover/btn:translate-x-1 transition duration-300">
                     →
@@ -156,7 +153,7 @@ const ImgUrl= properties.imgUrl
 
               <span className="relative z-10 flex items-center gap-2">
 
-                Show More
+                {t("common.showMore")}
 
                 <span className="text-xl group-hover:translate-x-1 transition-all duration-300">
                   →

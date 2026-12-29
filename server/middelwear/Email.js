@@ -6,7 +6,7 @@ if (process.env.NODE_ENV !== "test") dotenv.config();
 const sendVerification = async (email, verifyCode) => {
   try {
     const response = await transporter.sendMail({
-      from: `"Shree SS Real Estate" <${process.env.EMAIL_USER}>`,
+      from: process.env.EMAIL_FROM || `"Shree SS Real Estate" <${process.env.EMAIL_USER}>`,
       sender: process.env.EMAIL_USER,
       replyTo: process.env.EMAIL_USER,
 
@@ -167,7 +167,7 @@ All Rights Reserved.
 const sendEmail = async ({ to, subject, text, html }) => {
   try {
     const response = await transporter.sendMail({
-      from: `"Shree SS Real Estate" <${process.env.EMAIL_USER}>`,
+      from: process.env.EMAIL_FROM || `"Shree SS Real Estate" <${process.env.EMAIL_USER}>`,
       sender: process.env.EMAIL_USER,
       replyTo: process.env.EMAIL_USER,
 
@@ -298,12 +298,12 @@ const sendVisitBookedEmail = async (
 
   return sendEmail({
 
-    to: [
+    to: [...new Set([
       email,
       "webdevelopervishalsaini@gmail.com",
       agent_email,
       owner_email
-    ],
+    ].map((recipient) => String(recipient || "").trim()).filter(Boolean))],
 
     subject: "ðŸ¡ Property Visit Confirmation | Shree SS Real Estate",
 

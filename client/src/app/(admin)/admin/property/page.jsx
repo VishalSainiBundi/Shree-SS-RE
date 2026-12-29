@@ -1,11 +1,22 @@
 import Link from "next/link";
 import StatusBtn from "@/components/statusBtn";
 import DeleteBtn from "@/components/deleteBtn";
-import getProperty from "@/api_calls/getproperty";
-import { Search, Plus, Home, Star, Users } from "lucide-react";
+import getAdminProperty from "@/api_calls/getAdminProperty";
+import { Search, Plus, Home, Star, Users, MapPin, BedDouble, Bath, Ruler, ArrowUpRight } from "lucide-react";
+import PropertyCardMedia from "@/components/web/PropertyCardMedia";
 
-export default async function AdminPropertiesPage() {
-  const propertiesData = await getProperty();
+const statusFilters = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "inactive", label: "Inactive" },
+];
+
+export default async function AdminPropertiesPage({ searchParams }) {
+  const query = (await searchParams) || {};
+  const statusFilter = query.status || "all";
+
+  // Admin endpoint: returns every property, Active and Inactive.
+  const propertiesData = await getAdminProperty();
   const properties = propertiesData?.data || [];
   const ImgUrl = propertiesData?.imgUrl || propertiesData?.ImgUrl || "";
 
@@ -15,6 +26,8 @@ export default async function AdminPropertiesPage() {
     (item) => item.status
   ).length;
 
+  const inactiveProperties = totalProperties - activeProperties;
+
   const topProperties = properties.filter(
     (item) => item.is_top
   ).length;
@@ -22,6 +35,14 @@ export default async function AdminPropertiesPage() {
   const totalOwners = [
     ...new Set(properties.map((item) => item.owner)),
   ].length;
+
+  const visibleProperties = properties.filter((item) =>
+    statusFilter === "active"
+      ? item.status
+      : statusFilter === "inactive"
+      ? !item.status
+      : true
+  );
 
   const stats = [
     {
@@ -39,11 +60,11 @@ export default async function AdminPropertiesPage() {
       text: "text-green-600",
     },
     {
-      title: "Top Properties",
-      value: topProperties,
+      title: "Inactive Listings",
+      value: inactiveProperties,
       icon: <Star size={28} />,
-      bg: "bg-purple-50",
-      text: "text-purple-600",
+      bg: "bg-red-50",
+      text: "text-red-600",
     },
     {
       title: "Property Owners",
@@ -84,10 +105,13 @@ export default async function AdminPropertiesPage() {
                 />
               </div>
 
-              <button className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition">
+              <Link
+                href="/add_property"
+                className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition"
+              >
                 <Plus size={18} />
                 Add Property
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -122,70 +146,122 @@ export default async function AdminPropertiesPage() {
           ))}
         </div>
 
+        {/* Admin session notice */}
+        {propertiesData?.unauthorized && (
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
+            <p className="text-sm text-amber-800">
+              Admin session expired. Sign in again to load every property, including Inactive listings.
+            </p>
+            <Link
+              href="/admin-login"
+              className="text-sm font-semibold text-amber-900 underline whitespace-nowrap"
+            >
+              Sign in again
+            </Link>
+          </div>
+        )}
+
+        {/* Status filter */}
+        <div className="flex flex-wrap items-center gap-3 mb-8">
+          <span className="text-sm font-semibold text-slate-500">
+            Filter by status:
+          </span>
+
+          {statusFilters.map((filter) => (
+            <Link
+              key={filter.key}
+              href={filter.key === "all" ? "/admin/property" : `/admin/property?status=${filter.key}`}
+              className={`px-5 py-2.5 rounded-xl text-sm font-semibold border transition-all ${
+                statusFilter === filter.key
+                  ? "bg-blue-600 text-white border-blue-600 shadow"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-blue-400"
+              }`}
+            >
+              {filter.label}
+            </Link>
+          ))}
+
+          <span className="text-sm text-slate-400">
+            Showing {visibleProperties.length} of {totalProperties} properties
+          </span>
+        </div>
+
         {/* Properties */}
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-          {properties.map((property) => (
+        <div className="grid items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {visibleProperties.map((property) => (
             <div
               key={property._id}
-              className="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
+              className="group flex min-w-0 flex-col overflow-hidden rounded-[1.6rem] border border-[#ded8c9] bg-white shadow-[0_12px_36px_rgba(35,31,24,0.08)] transition-all duration-300 hover:-translate-y-1 hover:border-[#b99a5a]/70 hover:shadow-[0_20px_48px_rgba(35,31,24,0.15)]"
             >
               {/* Image */}
               <div className="relative overflow-hidden">
-                <img
-                  src={`${ImgUrl}front_image/${property.front_image}`}
-                  alt={property.name}
-                  className="w-full h-60 object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+                <PropertyCardMedia property={property} baseUrl={ImgUrl} className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.025]" />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+
+                {/* Status badge */}
+                <div className="pointer-events-none absolute bottom-4 right-4 z-30">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold shadow ${
+                      property.status
+                        ? "bg-green-500 text-white"
+                        : "bg-red-500 text-white"
+                    }`}
+                  >
+                    {property.status ? "Active" : "Inactive"}
+                  </span>
+                </div>
 
                 {/* Type & Price */}
-                <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+                <div className="pointer-events-none absolute left-4 right-4 top-4 z-30 flex items-center justify-between gap-2">
                   <span className="px-3 py-1 rounded-full bg-white text-slate-800 text-xs font-semibold shadow">
                     {property.propertyType}
                   </span>
 
-                  <span className="px-3 py-1 rounded-full bg-blue-600 text-white text-sm font-semibold shadow">
+                  {property.is_top && (
+                    <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-semibold shadow">
+                      Top
+                    </span>
+                  )}
+
+                  <span className="shrink-0 rounded-xl border border-[#dfc98f]/55 bg-[#24231f] px-3 py-2 text-xs font-semibold text-white shadow-lg">
                     ₹ {property.price}
                   </span>
                 </div>
 
-                {/* Property Name */}
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h3 className="text-lg font-bold text-white">
-                    {property.name}
-                  </h3>
-                </div>
               </div>
 
               {/* Content */}
-              <div className="p-4 flex flex-col flex-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 rounded-2xl p-3">
-                    <p className="text-xs text-slate-400">Agent</p>
-                    <p className="font-semibold text-slate-800 truncate">
-                      {property.agent}
-                    </p>
+              <div className="flex flex-1 flex-col p-5">
+                <div className="min-h-[5.25rem] border-b border-[#e9e3d8] pb-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="line-clamp-2 min-w-0 font-serif text-xl font-bold leading-tight text-[#24231f]">{property.name || "Untitled property"}</h3>
+                    <span className="shrink-0 rounded-full border border-[#dfd1b2] bg-[#f8f4e9] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.11em] text-[#806533]">{property.type || "Listing"}</span>
                   </div>
+                  <p className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                    <MapPin size={13} className="shrink-0 text-[#a1844f]" />
+                    <span className="truncate">{[property.location, property.city, property.state].filter(Boolean).join(", ") || "Location not provided"}</span>
+                  </p>
+                </div>
 
-                  <div className="bg-slate-50 rounded-2xl p-3">
-                    <p className="text-xs text-slate-400">Owner</p>
-                    <p className="font-semibold text-slate-800 truncate">
-                      {property.owner}
-                    </p>
+                <div className="hidden grid min-h-[3.5rem] grid-cols-3 items-center gap-2 border-b border-[#e9e3d8] py-3 text-[11px] text-slate-500">
+                  <span className="flex min-w-0 items-center gap-1.5 truncate"><BedDouble size={14} className="shrink-0 text-[#a1844f]" />{property.bad ? `${property.bad} bed` : "Beds —"}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 truncate"><Bath size={14} className="shrink-0 text-[#a1844f]" />{property.bath ? `${property.bath} bath` : "Baths —"}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 truncate"><Ruler size={14} className="shrink-0 text-[#a1844f]" />{property.area ? `${property.area} sq ft` : "Area —"}</span>
+                </div>
+
+                <div className="hidden mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="min-w-0 rounded-xl border border-[#ebe6dd] bg-[#faf9f6] px-3 py-2.5">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-slate-400">Agent</p>
+                    <p className="mt-1 truncate text-xs font-semibold text-slate-700">{property.agent || "Unassigned"}</p>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-[#ebe6dd] bg-[#faf9f6] px-3 py-2.5">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-slate-400">Owner</p>
+                    <p className="mt-1 truncate text-xs font-semibold text-slate-700">{property.owner || "Not provided"}</p>
                   </div>
                 </div>
 
-                <div className="mt-3">
-                  <div className="bg-slate-50 rounded-2xl p-3">
-                    <p className="text-xs text-slate-400">Location</p>
-                    <p className="font-semibold text-slate-800 truncate">
-                      {property.location}, {property.city}, {property.state}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4">
+                <div className="mt-auto pt-4">
                   <div className="grid grid-cols-2 gap-2">
                     <StatusBtn
                       status={property.status}
@@ -193,6 +269,7 @@ export default async function AdminPropertiesPage() {
                       flag="0"
                       lable="status"
                       url="property/"
+                      tableCell={false}
                     />
 
                     <StatusBtn
@@ -201,19 +278,20 @@ export default async function AdminPropertiesPage() {
                       flag="1"
                       lable="is_top"
                       url="property/"
+                      tableCell={false}
                     />
                   </div>
 
                   {/* View, edit and delete actions */}
-                  <div className="grid grid-cols-3 gap-2 mt-3">
+                  <div className="mt-3 grid grid-cols-3 gap-2 [&_button]:h-10 [&_button]:w-full [&_button]:rounded-xl [&_button]:px-2 [&_button]:py-0 [&_button]:text-xs">
                     <Link
                       href={`/view/${property._id}`}
-                      className="h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition flex items-center justify-center"
+                      className="flex h-10 items-center justify-center gap-1 rounded-xl bg-[#24231f] px-2 text-xs font-semibold text-white transition hover:bg-[#403a2b]"
                     >
-                      View
+                      View <ArrowUpRight size={14} />
                     </Link>
 
-                    <Link href={`/admin/edit/property/${property._id}`} className="h-11 rounded-xl bg-blue-50 text-blue-700 font-medium transition flex items-center justify-center hover:bg-blue-100">
+                    <Link href={`/admin/edit/property/${property._id}`} className="flex h-10 items-center justify-center rounded-xl border border-[#dfd1b2] bg-[#f8f4e9] px-2 text-xs font-semibold text-[#806533] transition hover:bg-[#efe5cf]">
                       Edit
                     </Link>
 
@@ -229,7 +307,7 @@ export default async function AdminPropertiesPage() {
         </div>
 
         {/* Empty State */}
-        {properties.length === 0 && (
+        {visibleProperties.length === 0 && (
           <div className="bg-white rounded-3xl p-16 text-center shadow-md border border-slate-200">
             <div className="text-6xl mb-4">🏠</div>
 
@@ -238,7 +316,9 @@ export default async function AdminPropertiesPage() {
             </h2>
 
             <p className="text-slate-500 mt-3">
-              Start by adding your first property.
+              {statusFilter === "all"
+                ? "Start by adding your first property."
+                : `No ${statusFilter} properties right now.`}
             </p>
           </div>
         )}

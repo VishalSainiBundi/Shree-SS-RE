@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import PropertyNotAvailable from "@/components/web/PropertyNotAvailable";
 import {
   MapPin,
   BedDouble,
@@ -23,8 +24,11 @@ import {
   Tag,
   Layers,
 } from "lucide-react";
+import { useTranslation } from "@/i18n/useTranslation";
+import PropertyMedia from "@/components/web/PropertyMedia";
 
 export default function OwnerView({ Property, agent }) {
+  const { t } = useTranslation();
   // console.log(agent,"AgentCon")
   const { property_id } = useParams();
 
@@ -32,54 +36,50 @@ export default function OwnerView({ Property, agent }) {
 
   const data = Property?.data || [];
   const imgUrl = Property?.imgUrl || "";
-console.log(data,"proprrtty")
-  const property = data.find((item) => item._id === property_id);
-  console.log(property,"ata")
 
+  const property = data.find((item) => item._id === property_id);
+
+  // Inactive properties are filtered out by the backend, so they land here.
   if (!property) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-        <div className="text-center">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-r from-red-500 to-red-600 flex items-center justify-center">
-            <Home className="w-12 h-12 text-white" />
-          </div>
-          <h2 className="text-4xl font-bold text-gray-800">Property Not Found</h2>
-          <p className="text-gray-500 mt-2">The property you're looking for doesn't exist.</p>
-        </div>
-      </div>
-    );
+    return <PropertyNotAvailable />;
   }
 
   // Find agent details from agent array
   const agentData = agent?.find((item) => item.name === property.agent);
 
-  const images = [property.front_image, ...(property.other_image || [])].filter(Boolean);
+  const isVideo = (media) => /\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(media || "");
+  const images = [property.front_image, ...(property.other_image || [])]
+    .filter((media) => media && !isVideo(media))
+    .slice(0, 4);
+  const mainImage = images[0] || "";
+  const additionalImages = images.slice(1, 4);
+  const propertyVideo = property.property_video || (isVideo(property.front_image) ? property.front_image : "");
 
   const imagePath = (img) => {
     if (!img) return "";
     return img.startsWith("http") ? img : `${imgUrl}front_image/${img}`;
   };
 
-  const [selectedImage, setSelectedImage] = useState(images[0]);
+  const [selectedImage, setSelectedImage] = useState(mainImage);
   const [isLiked, setIsLiked] = useState(false);
 
   // All property data in one place
   const propertyInfo = {
     specifications: [
-      { icon: BedDouble, label: "Bedrooms", value: property.bad || 0 },
-      { icon: Bath, label: "Bathrooms", value: property.bath || 0 },
-      { icon: Square, label: "Area", value: `${property.area} Sq.ft` },
-      { icon: Building2, label: "Type", value: property.propertyType },
+      { icon: BedDouble, label: t("detail.bedrooms"), value: property.bad || 0 },
+      { icon: Bath, label: t("detail.bathrooms"), value: property.bath || 0 },
+      { icon: Square, label: t("detail.area"), value: `${property.area} ${t("common.sqft")}` },
+      { icon: Building2, label: t("detail.type"), value: property.propertyType },
     ],
     details: [
-      { label: "Property Type", value: property.type },
-      { label: "Listing Type", value: property.propertyType },
-      { label: "Location", value: property.location },
-      { label: "City", value: property.city },
-      { label: "State", value: property.state },
-      { label: "Area", value: `${property.area} Sq.ft` },
-      { label: "Bedrooms", value: property.bad },
-      { label: "Bathrooms", value: property.bath },
+      { label: t("detail.propertyType"), value: property.type },
+      { label: t("detail.listingType"), value: property.propertyType },
+      { label: t("detail.location"), value: property.location },
+      { label: t("detail.city"), value: property.city },
+      { label: t("detail.state"), value: property.state },
+      { label: t("detail.area"), value: `${property.area} ${t("common.sqft")}` },
+      { label: t("detail.bedrooms"), value: property.bad },
+      { label: t("detail.bathrooms"), value: property.bath },
     ],
   };
 
@@ -88,10 +88,10 @@ console.log(data,"proprrtty")
       <div className="max-w-7xl mx-auto">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-gray-500 mb-6">
-          {["Home", "Properties"].map((item, index) => (
-            <span key={index} className="flex items-center gap-2">
+          {["detail.bcHome", "detail.bcProperties"].map((key, index) => (
+            <span key={key} className="flex items-center gap-2">
               <Link href={index === 0 ? "/" : "/properties"} className="hover:text-[#a1844f] transition">
-                {item}
+                {t(key)}
               </Link>
               <span>›</span>
             </span>
@@ -102,11 +102,12 @@ console.log(data,"proprrtty")
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
           {/* LEFT - Image Gallery */}
           <div className="space-y-4">
-            <div className="relative group overflow-hidden rounded-3xl shadow-2xl bg-[#fcfbf8]">
-              <img
+            {selectedImage && <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] border border-[#c9ad6b]/25 bg-[#171611] shadow-[0_24px_70px_rgba(23,22,17,0.18)] sm:aspect-[16/11] lg:aspect-[4/3]">
+              <PropertyMedia
                 src={imagePath(selectedImage)}
                 alt={property.name}
-                className="w-full h-[500px] lg:h-[600px] object-cover transition-transform duration-700 group-hover:scale-105"
+                loading="eager"
+                className="absolute inset-0 h-full w-full bg-[#171611] object-contain"
               />
 
               {/* Type & Listing Type Badges */}
@@ -127,31 +128,45 @@ console.log(data,"proprrtty")
 
 
 
-              {/* Image Counter */}
-              {images.length > 1 && (
-                <div className="absolute bottom-6 left-6 bg-[#24231e]/60 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium">
-                  {images.indexOf(selectedImage) + 1} / {images.length}
-                </div>
-              )}
-            </div>
+              <div className="absolute bottom-5 left-5 rounded-full border border-white/20 bg-[#171611]/70 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f8f4e9] backdrop-blur-md">
+                Main view
+              </div>
+            </div>}
 
-            {/* Thumbnails */}
-            {images.length > 1 && (
-              <div className="grid grid-cols-5 gap-3">
-                {images.map((img, index) => (
+            {(additionalImages.length > 0 || propertyVideo) && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                {additionalImages.map((img, index) => (
                   <button
-                    key={index}
+                    key={`${img}-${index}`}
                     onClick={() => setSelectedImage(img)}
-                    className={`relative rounded-2xl overflow-hidden transition-all duration-300 ${
+                    className={`group relative overflow-hidden rounded-2xl border bg-[#171611] text-left shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
                       selectedImage === img
-                        ? "ring-4 ring-blue-600 shadow-xl scale-95"
-                        : "hover:ring-2 hover:ring-blue-400 hover:scale-105"
+                        ? "border-[#c9ad6b] ring-2 ring-[#c9ad6b]/35"
+                        : "border-[#c9ad6b]/20 hover:border-[#c9ad6b]/70"
                     }`}
                   >
-                    <img src={imagePath(img)} alt="" className="w-full h-24 object-cover" />
-                    {selectedImage === img && <div className="absolute inset-0 bg-[#a1844f]/10" />}
+                    <PropertyMedia src={imagePath(img)} alt={`${property.name} image ${index + 1}`} className="aspect-[4/3] w-full bg-[#e8e4db] object-contain transition duration-300" />
+                    <span className="absolute bottom-2 left-2 rounded-full bg-[#171611]/75 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#f8f4e9] backdrop-blur-sm">
+                      View 0{index + 1}
+                    </span>
                   </button>
                 ))}
+
+                {propertyVideo && (
+                  <div className="relative overflow-hidden rounded-2xl border border-[#c9ad6b]/35 bg-[#171611] shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                    <video
+                      src={imagePath(propertyVideo)}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="aspect-[4/3] w-full bg-black object-contain"
+                      aria-label={`${property.name} property video`}
+                    />
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-[#171611]/75 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#f8f4e9] backdrop-blur-sm">
+                      Property film
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -199,12 +214,12 @@ console.log(data,"proprrtty")
                   <div className="p-2 bg-[#eeeae0] rounded-xl">
                     <User className="w-5 h-5 text-[#a1844f]" />
                   </div>
-                  <h4 className="text-sm font-semibold text-gray-700">Owner</h4>
+                  <h4 className="text-sm font-semibold text-gray-700">{t("detail.owner")}</h4>
                 </div>
-                <p className="text-lg font-bold text-gray-900">{property.owner || "—"}</p>
+                <p className="text-sm font-semibold text-gray-700">Verified property owner</p>
                 <div className="flex items-center gap-1 mt-1">
                   <BadgeCheck className="w-4 h-4 text-[#a1844f]" />
-                  <span className="text-xs text-gray-500">Verified Owner</span>
+                  <span className="text-xs text-gray-500">{t("detail.verifiedOwner")}</span>
                 </div>
               </div>
 
@@ -214,7 +229,7 @@ console.log(data,"proprrtty")
                   <div className="p-2 bg-emerald-100 rounded-xl">
                     <Users className="w-5 h-5 text-emerald-600" />
                   </div>
-                  <h4 className="text-sm font-semibold text-gray-700">Agent</h4>
+                  <h4 className="text-sm font-semibold text-gray-700">{t("detail.agent")}</h4>
                 </div>
                 <p className="text-lg font-bold text-gray-900">{property.agent || "—"}</p>
                 {agentData && (
@@ -233,7 +248,7 @@ console.log(data,"proprrtty")
             <div className="bg-[#fcfbf8] rounded-3xl p-8 shadow-xl border border-[#e5e0d5]">
               <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <MessageCircle className="w-5 h-5 text-[#a1844f]" />
-                Description
+                {t("detail.description")}
               </h3>
               <p className="text-gray-600 leading-relaxed">{property.description}</p>
             </div>
@@ -241,18 +256,13 @@ console.log(data,"proprrtty")
 
            {/* Action Buttons */}
 <div className="grid grid-cols-2 gap-4">
-  <Link href={agentData?._id ? `/view/${property._id}/${agentData._id}?agentId=${agentData._id}` : "#"} className="w-full">
-    <button className="flex items-center justify-center gap-3 w-full bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black text-white font-semibold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]">
+  <Link href={agentData?._id ? `/view/${property._id}/${agentData._id}?agentId=${agentData._id}` : "/contect-dropdown"} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-gray-800 to-gray-900 py-4 font-semibold text-white shadow-lg transition-all hover:scale-[1.02] hover:from-gray-900 hover:to-black hover:shadow-xl">
       <Phone className="w-5 h-5" />
-      Contact Agent
-    </button>
+      {t("detail.contactAgent")}
   </Link>
 
-  <Link href={`/view/${property._id}/visite`} className="w-full">
-    <button className="flex items-center justify-center gap-3 w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]">
-
-      Book Visit
-    </button>
+  <Link href={`/view/${property._id}/visite`} className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 py-4 font-semibold text-white shadow-lg transition-all hover:scale-[1.02] hover:from-blue-700 hover:to-cyan-700 hover:shadow-xl">
+      {t("detail.bookVisit")}
   </Link>
 </div>
           </div>

@@ -65,6 +65,14 @@ status_update:{
     msg:"Status update sucessfully",
     flag:0
 },
+property_not_available:{
+    msg:"Property not available",
+    flag:1
+},
+property_exists:{
+    msg:"A property is already listed at this location",
+    flag:1
+},
 
 add_address:{
     msg:"Add address sucessfully",

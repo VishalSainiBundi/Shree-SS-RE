@@ -2,14 +2,16 @@
 
 import Link from "next/link"
 import { useParams} from "next/navigation"
+import { useTranslation } from "@/i18n/useTranslation"
+import PropertyCardMedia from "@/components/web/PropertyCardMedia"
 
 export default function IdSingle({ agentData ,propertyData }) {
+  const { t } = useTranslation()
+  const ImgUrl = propertyData.imgUrl || ""
 
 
   const params = useParams()
   const id = params.id
-
-  const ImgUrl= propertyData.imgUrl
 
   // FIND AGENT
   const agent = agentData.find(
@@ -62,7 +64,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                 </h1>
 
                 <p className="text-gray-300 mt-2 text-lg">
-                  Premium Property Agent
+                  {t("agent.premiumAgent")}
                 </p>
 
                 {/* REVIEW */}
@@ -73,7 +75,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                   </h2>
 
                   <p className="text-gray-300 mt-1">
-                    Client Reviews
+                    {t("agent.clientReviews")}
                   </p>
 
                 </div>
@@ -86,7 +88,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Contact Number
+                    {t("agent.contactNumber")}
                   </p>
 
                   <h3 className="text-xl font-semibold mt-1">
@@ -98,7 +100,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Email Address
+                    {t("agent.emailAddress")}
                   </p>
 
                   <h3 className="text-lg font-semibold mt-1 break-all">
@@ -110,7 +112,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                 <div className="bg-[#fcfbf8]/10 rounded-2xl p-5">
 
                   <p className="text-gray-400 text-sm">
-                    Location
+                    {t("agent.locationLabel")}
                   </p>
 
                   <h3 className="text-xl font-semibold mt-1">
@@ -125,11 +127,11 @@ export default function IdSingle({ agentData ,propertyData }) {
               <div className="grid grid-cols-2 gap-4 mt-8">
 
                 <button className="bg-green-500 hover:bg-green-600 py-4 rounded-2xl font-semibold transition-all duration-300">
-                  WhatsApp
+                  {t("agent.whatsapp")}
                 </button>
 
                 <button className="bg-[#a1844f] hover:bg-[#8b7040] py-4 rounded-2xl font-semibold transition-all duration-300">
-                  Twitter
+                  {t("agent.twitter")}
                 </button>
 
               </div>
@@ -145,11 +147,11 @@ export default function IdSingle({ agentData ,propertyData }) {
                 <div>
 
                   <h2 className="text-5xl font-black text-gray-900">
-                    About Agent
+                    {t("agent.aboutAgent")}
                   </h2>
 
                   <p className="text-gray-500 mt-3 text-lg">
-                    Trusted real estate consultant with premium property listings.
+                    {t("agent.aboutText")}
                   </p>
 
                 </div>
@@ -161,7 +163,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                   </h3>
 
                   <p className="text-gray-500 mt-1">
-                    Properties Listed
+                    {t("agent.propertiesListed")}
                   </p>
 
                 </div>
@@ -172,11 +174,11 @@ export default function IdSingle({ agentData ,propertyData }) {
               <div className="mt-10 bg-[#f8fafc] rounded-[30px] p-8 border border-[#e5e0d5]">
 
                 <h3 className="text-3xl font-bold text-black mb-5">
-                  Agent Description
+                  {t("agent.descriptionHeading")}
                 </h3>
 
                 <p className="text-gray-600 leading-9 text-lg">
-                  {agent.description || "Professional real estate agent specializing in luxury villas, apartments, rental homes, and commercial properties. Helping clients find premium properties with trusted guidance and expert consultation."}
+                  {agent.description || t("agent.descriptionFallback")}
                 </p>
 
               </div>
@@ -187,11 +189,11 @@ export default function IdSingle({ agentData ,propertyData }) {
                 <div className="flex items-center justify-between mb-8">
 
                   <h2 className="text-4xl font-black text-black">
-                    Property List
+                    {t("agent.propertyList")}
                   </h2>
 
                   <span className="bg-[#24231e] text-white px-5 py-2 rounded-full text-sm">
-                    {agentProperties.length} Properties
+                    {t("agent.propertiesCount", { count: agentProperties.length })}
                   </span>
 
                 </div>
@@ -208,11 +210,7 @@ export default function IdSingle({ agentData ,propertyData }) {
                       {/* IMAGE */}
                       <div className="overflow-hidden">
 
-                        <img
-                          src={`${ImgUrl}front_image/${item.front_image}`}
-                          alt={item.name}
-                          className="w-full h-64 object-cover group-hover:scale-110 transition-all duration-700"
-                        />
+                        <PropertyCardMedia property={item} baseUrl={ImgUrl} className="aspect-[4/3] w-full" />
 
                       </div>
 
@@ -273,7 +271,7 @@ export default function IdSingle({ agentData ,propertyData }) {
 
                           <Link href={`/agent/single/${id}/view/${item._id}`}>
                           <button className="bg-[#24231e] text-white px-6 py-3 rounded-2xl font-semibold hover:bg-gray-800 transition-all duration-300">
-                            View
+                            {t("agent.view")}
                           </button>
                           </Link>
 

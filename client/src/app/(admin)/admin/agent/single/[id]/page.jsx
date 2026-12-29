@@ -1,14 +1,14 @@
 import IdSingle from "@/components/web/IdSingle"
-import getAgentData from "@/api_calls/getUserData"
-import getProperty from "@/api_calls/getproperty"
+import getAdminUserData from "@/api_calls/getAdminUserData"
+import getAdminProperty from "@/api_calls/getAdminProperty"
 import AdminSingle_Agent from "@/components/admin/adminSingleAgent"
 
 const SingleId= async ()=>{
 
-    const agentJson= await getAgentData()
+    const agentJson= await getAdminUserData()
     const agentData=agentJson.Agent
 
-const prpertydata=await  getProperty()
+const prpertydata=await  getAdminProperty()
 
 // console.log(prpertydata,"Property Ka data")
 

@@ -1,39 +1,42 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { axiosApiInstance, notify } from "@/helper/helper";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import PropertyNotAvailable from "@/components/web/PropertyNotAvailable";
 
 export default function VisitForm({agent, property}) {
+  const router = useRouter();
   const nameRef = useRef(null);
   const emailRef = useRef(null);
   const contactRef = useRef(null);
 
   const [visitDate, setVisitDate] = useState(null);
 
+  useEffect(() => {
+    try {
+      const user = JSON.parse(sessionStorage.getItem("authenticatedUser") || "null");
+      if (user) {
+        if (nameRef.current && !nameRef.current.value) nameRef.current.value = user.name || "";
+        if (emailRef.current && !emailRef.current.value) emailRef.current.value = user.email || "";
+      }
+    } catch {
+      // Keep the fields available for manual entry if stored profile data is invalid.
+    }
+  }, []);
+
   const {property_id}= useParams()
 
-  const propertyData= property.find(
+  const propertyData= (property || []).find(
   (d)=> d._id=== property_id
   )
 
-  const PropertyAgent= agent.Agent.find(
-  (d)=> d.name=== propertyData.agent
-  )
-
-  console.log(PropertyAgent,"Agent")
-
-  const Owner= agent.Property_Owner.find(
-  (d)=> d.name=== propertyData.owner
-  )
-
-  console.log(Owner,"Owner")
-
-
-  // console.log(propertyData)
-  
+  // Inactive or missing properties never reach the booking form.
+  if (!propertyData) {
+    return <PropertyNotAvailable />;
+  }
 
   const today = new Date();
 
@@ -140,24 +143,24 @@ export default function VisitForm({agent, property}) {
     const data = {
       name: nameRef.current.value.trim(),
       email: emailRef.current.value.trim(),
+      propertyId: propertyData._id,
       contact,
       visitDate: visitDate.toISOString(),
-      owner_email: Owner.email,
-      agent_email:PropertyAgent.email
     };
 
     try {
-      await axiosApiInstance.post("/user/bookvisit", data);
+      const response = await axiosApiInstance.post("/user/bookvisit", data);
 
-      notify("Visit booked successfully!", 0);
-
-      nameRef.current.value = "";
-      emailRef.current.value = "";
-      contactRef.current.value = "";
-      setVisitDate(null);
+      notify(
+        response.data?.ownerNotified === false
+          ? "Your visit is booked. Our team will contact you soon to confirm the property details."
+          : "Your property visit is booked. Our team will contact you soon with the details.",
+        0
+      );
+      router.push("/properties");
     } catch (error) {
       notify(
-        error?.response?.data?.msg || "Failed to book visit.",
+        error?.response?.data?.msg || error?.response?.data?.message || "Failed to book visit. Please try again.",
         1
       );
     }

@@ -1,17 +1,25 @@
-const {create,delet, update, status, get}=require("../controllers/propertyConstroller")
+const {create,delet, update, updateMine, status, get, getAll, getSingle, getMyProperties}=require("../controllers/propertyConstroller")
+const { requireAdmin, optionalAuthenticatedUser, requireAuthenticatedUser } = require("../helper/adminSession")
 const express=require("express")
 
 const propertyRoute= express.Router()
 
-propertyRoute.post("/create",create)
+propertyRoute.post("/create",optionalAuthenticatedUser,create)
+
+propertyRoute.get("/mine",requireAuthenticatedUser,getMyProperties)
+propertyRoute.patch("/mine/:id",requireAuthenticatedUser,updateMine)
 
 propertyRoute.get("/getproperty",get)
 
-propertyRoute.delete("/delete/:id",delet)
+propertyRoute.get("/getproperty/:id",getSingle)
 
-propertyRoute.patch("/update/:id",update)
+propertyRoute.get("/getall",requireAdmin,getAll)
 
-propertyRoute.patch("/status/:id",status)
+propertyRoute.delete("/delete/:id",requireAdmin,delet)
+
+propertyRoute.patch("/update/:id",requireAdmin,update)
+
+propertyRoute.patch("/status/:id",requireAdmin,status)
 
 
 

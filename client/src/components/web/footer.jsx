@@ -1,4 +1,10 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslation } from "@/i18n/useTranslation";
+
 export default function RealEstateFooter() {
+  const { t } = useTranslation();
   return (
     <footer className="bg-[#191914] text-white">
 
@@ -21,76 +27,49 @@ export default function RealEstateFooter() {
             </div>
 
             <p className="text-gray-400 leading-7 mb-6">
-              Discover premium homes, luxury apartments,
-              and modern villas with trusted real estate services.
+              {t("footer.blurb")}
             </p>
 
-            <div className="flex gap-4">
-              <a
-                href="#"
-                className="w-10 h-10 border border-gray-700 rounded-full flex items-center justify-center hover:bg-[#fcfbf8] hover:text-black transition"
-              >
-                F
-              </a>
-
-              <a
-                href="#"
-                className="w-10 h-10 border border-gray-700 rounded-full flex items-center justify-center hover:bg-[#fcfbf8] hover:text-black transition"
-              >
-                I
-              </a>
-
-              <a
-                href="#"
-                className="w-10 h-10 border border-gray-700 rounded-full flex items-center justify-center hover:bg-[#fcfbf8] hover:text-black transition"
-              >
-                X
-              </a>
-
-              <a
-                href="#"
-                className="w-10 h-10 border border-gray-700 rounded-full flex items-center justify-center hover:bg-[#fcfbf8] hover:text-black transition"
-              >
-                L
-              </a>
-            </div>
+            <Link href="/contect" className="inline-flex items-center gap-2 border-b border-[#b99a5a]/60 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#dfc98f] transition hover:border-[#dfc98f] hover:text-white">
+              {t("footer.contact")} <span aria-hidden="true">↗</span>
+            </Link>
           </div>
 
           {/* Company */}
           <div>
             <h3 className="text-xl font-semibold mb-6">
-              Company
+              {t("footer.company")}
             </h3>
 
             <ul className="space-y-4 text-gray-400">
               <li>
-                <a href="#" className="hover:text-white transition">
-                  About Us
-                </a>
+                <Link href="/about" className="hover:text-white transition">
+                  {t("footer.aboutUs")}
+                </Link>
               </li>
 
               <li>
-                <a href="#" className="hover:text-white transition">
-                  Our Team
-                </a>
+                <Link href="/agent" className="hover:text-white transition">
+                  {t("footer.ourTeam")}
+                </Link>
               </li>
 
               <li>
-                <a href="#" className="hover:text-white transition">
-                  Careers
-                </a>
+                <Link href="/contect" className="hover:text-white transition">
+                  {t("footer.careers")}
+                </Link>
               </li>
 
               <li>
-                <a href="#" className="hover:text-white transition">
-                  Blog
-                </a>
+                <Link href="/about" className="hover:text-white transition">
+                  {t("footer.blog")}
+                </Link>
               </li>
 
               <li>
-                <a href="#" className="hover:text-white transition">
-                  Contact
-                </a>
+                <Link href="/contect" className="hover:text-white transition">
+                  {t("footer.contact")}
+                </Link>
               </li>
             </ul>
           </div>
@@ -98,37 +77,37 @@ export default function RealEstateFooter() {
           {/* Services */}
           <div>
             <h3 className="text-xl font-semibold mb-6">
-              Services
+              {t("footer.services")}
             </h3>
 
             <ul className="space-y-4 text-gray-400">
-              <li>Buy Property</li>
-              <li>Sell Property</li>
-              <li>Rent House</li>
-              <li>Property Investment</li>
-              <li>24/7 Support</li>
+              <li><Link href="/Buy" className="transition hover:text-white">{t("footer.buyProperty")}</Link></li>
+              <li><Link href="/add_property" className="transition hover:text-white">{t("footer.sellProperty")}</Link></li>
+              <li><Link href="/rent" className="transition hover:text-white">{t("footer.rentHouse")}</Link></li>
+              <li><Link href="/Buy" className="transition hover:text-white">{t("footer.investment")}</Link></li>
+              <li><Link href="/contect" className="transition hover:text-white">{t("footer.support24")}</Link></li>
             </ul>
           </div>
 
           {/* Newsletter */}
           <div>
             <h3 className="text-xl font-semibold mb-6">
-              Newsletter
+              {t("footer.newsletter")}
             </h3>
 
             <p className="text-gray-400 mb-6 leading-7">
-              Subscribe to receive the latest property updates and offers.
+              {t("footer.newsletterText")}
             </p>
 
             <div className="space-y-4">
               <input
                 type="email"
-                placeholder="Enter your email"
+                placeholder={t("footer.emailPlaceholder")}
                 className="w-full bg-[#28271f] border border-gray-700 rounded-xl px-4 py-3 outline-none focus:border-white"
               />
 
               <button className="w-full bg-[#fcfbf8] text-black py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
-                Subscribe
+                {t("footer.subscribe")}
               </button>
             </div>
           </div>
@@ -140,21 +119,21 @@ export default function RealEstateFooter() {
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
 
           <p className="text-sm text-gray-500">
-            © 2026 Shree SS Real Estate. All rights reserved.
+            {t("footer.copyright")}
           </p>
 
           <div className="flex gap-6 text-sm text-gray-500">
-            <a href="#" className="hover:text-white transition">
-              Privacy Policy
-            </a>
+            <Link href="/term&condition" className="hover:text-white transition">
+              {t("footer.privacy")}
+            </Link>
 
-            <a href="#" className="hover:text-white transition">
-              Terms & Conditions
-            </a>
+            <Link href="/term&condition" className="hover:text-white transition">
+              {t("footer.terms")}
+            </Link>
 
-            <a href="#" className="hover:text-white transition">
-              Support Center
-            </a>
+            <Link href="/contect" className="hover:text-white transition">
+              {t("footer.supportCenter")}
+            </Link>
           </div>
         </div>
       </div>

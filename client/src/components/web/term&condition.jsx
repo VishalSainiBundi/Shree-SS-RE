@@ -1,10 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { setLanguage } from "@/redux/userSlice";
+import { useTranslation } from "@/i18n/useTranslation";
 
 export default function TermConditionPage() {
 
-  const [language, setLanguage] = useState(true);
+  const dispatch = useDispatch();
+  const language = useSelector((state) => state.user.language || "en") === "en";
+  const { t } = useTranslation();
+
+  const chooseEnglish = () => {
+    localStorage.setItem("siteLanguage", "en");
+    dispatch(setLanguage("en"));
+  };
+
+  const chooseHindi = () => {
+    localStorage.setItem("siteLanguage", "hi");
+    dispatch(setLanguage("hi"));
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50 text-gray-800">
@@ -15,11 +29,11 @@ export default function TermConditionPage() {
 
           <div>
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-gray-900">
-              Terms & Conditions
+              {t("term.title")}
             </h1>
 
             <p className="text-sm text-gray-500 mt-1">
-              Real Estate Platform Policy & User Agreement
+              {t("term.policy")}
             </p>
           </div>
 
@@ -27,25 +41,25 @@ export default function TermConditionPage() {
           <div className="flex items-center gap-3">
 
             <button
-              onClick={() => setLanguage(true)}
+              onClick={chooseEnglish}
               className={`px-5 py-2 rounded-xl text-sm font-medium transition-all duration-300 ${
                 language
                   ? "bg-[#111827] text-white shadow-lg"
                   : "border border-gray-300 bg-[#fcfbf8] text-gray-700"
               }`}
             >
-              English
+              {t("term.english")}
             </button>
 
             <button
-              onClick={() => setLanguage(false)}
+              onClick={chooseHindi}
               className={`px-5 py-2 rounded-xl text-sm font-medium transition-all duration-300 ${
                 !language
                   ? "bg-[#111827] text-white shadow-lg"
                   : "border border-gray-300 bg-[#fcfbf8] text-gray-700"
               }`}
             >
-              हिंदी
+              {t("term.hindi")}
             </button>
 
           </div>
@@ -257,13 +271,13 @@ export default function TermConditionPage() {
         <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
 
           <p className="text-sm text-gray-500">
-            © 2026 Shree SS Real Estate. All Rights Reserved.
+            {t("term.copyright")}
           </p>
 
           <div className="flex items-center gap-5 text-sm text-gray-500">
-            <span>Privacy Policy</span>
-            <span>Terms & Conditions</span>
-            <span>Support</span>
+            <span>{t("term.privacy")}</span>
+            <span>{t("term.terms")}</span>
+            <span>{t("term.support")}</span>
           </div>
 
         </div>

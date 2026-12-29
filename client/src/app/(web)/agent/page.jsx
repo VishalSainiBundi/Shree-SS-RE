@@ -39,9 +39,11 @@ const agentData= agent.Agent
       <section className="relative h-[500px] flex items-center justify-center text-center px-6 overflow-hidden">
 
         <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=crop"
-          alt="hero"
-          className="absolute inset-0 w-full h-full object-cover"
+          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1600&auto=format&fit=max"
+          alt="Full view of a contemporary residence"
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full bg-[#171713] object-contain object-top"
         />
 
         <SearchSection agentData={agentData}/>
@@ -71,7 +73,7 @@ const agentData= agent.Agent
 
 
       {/* Agents Section */}
-      <section className="relative z-20 -mt-20 px-6 pb-24">
+      <section id="agent-directory" className="relative z-20 -mt-20 scroll-mt-28 px-6 pb-24">
 
         <div className="max-w-7xl mx-auto">
 
@@ -87,9 +89,9 @@ const agentData= agent.Agent
               </h2>
             </div>
 
-            <button className="border border-black px-8 py-4 rounded-2xl font-semibold hover:bg-[#24231e] hover:text-white transition-all duration-300">
+            <Link href="#agent-directory" className="rounded-2xl border border-black px-8 py-4 font-semibold transition-all duration-300 hover:bg-[#24231e] hover:text-white">
               View All Agents
-            </button>
+            </Link>
 
           </div>
 
@@ -142,9 +144,8 @@ const agentData= agent.Agent
                         {agent.reviews}+
                       </h4>
                     </div>
-<Link href={`/agent/single/${agent._id}`}>                    <button className="bg-[#24231e] text-white px-6 py-3 rounded-2xl font-semibold hover:bg-gray-900 transition-all duration-300">
+<Link href={`/agent/single/${agent._id}`} className="rounded-2xl bg-[#24231e] px-6 py-3 font-semibold text-white transition-all duration-300 hover:bg-gray-900">
                      View detail
-                    </button>
 </Link>
                   </div>
 
@@ -237,9 +238,9 @@ const agentData= agent.Agent
             homes, luxury villas, and investment-ready properties.
           </p>
 
-          <button className="mt-10 bg-[#fcfbf8] text-black px-10 py-4 rounded-2xl font-semibold hover:scale-105 transition-all duration-300">
+          <Link href="/properties" className="mt-10 inline-flex rounded-2xl bg-[#fcfbf8] px-10 py-4 font-semibold text-black transition-all duration-300 hover:scale-105">
             Explore Properties
-          </button>
+          </Link>
 
         </div>
 

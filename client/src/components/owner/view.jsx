@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
   MapPin,
   BedDouble,
@@ -8,15 +9,13 @@ import {
   Square,
   IndianRupee,
   Home,
-  Trash2,
   BadgeCheck,
   Star,
 } from "lucide-react";
-import { da } from "date-fns/locale";
+import PropertyMedia from "@/components/web/PropertyMedia";
 
 export default function OwnerView({ Property }) {
-  const { id } = useParams();
-  const router = useRouter();
+  const { id, email } = useParams();
   // console.log(id)
 
   const data = Property.data || [];
@@ -33,18 +32,11 @@ export default function OwnerView({ Property }) {
     );
   }
 
+  const mediaPath = (value) => /^https?:\/\//i.test(value || "") ? value : `${ImgUrl}front_image/${value}`;
+
   const otherImages = Array.isArray(Main.other_image)
     ? Main.other_image
     : [];
-
-  const handleDelete = () => {
-    if (!confirm("Delete this property?")) return;
-
-    // Call your delete API here
-
-
-    // router.push("/owner/property");
-  };
 
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 py-10 px-5">
@@ -58,29 +50,38 @@ export default function OwnerView({ Property }) {
 
           <div>
 
-            <div className="overflow-hidden rounded-3xl shadow-xl border bg-white">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border bg-[#171a1f] shadow-xl sm:aspect-[16/11] lg:aspect-[4/3]">
 
-              <img
-                src={`${ImgUrl}front_image/${Main.front_image}`}
+              <PropertyMedia
+                src={mediaPath(Main.front_image)}
                 alt={Main.location}
-                className="w-full h-[520px] object-cover hover:scale-110 duration-700"
+                loading="eager"
+                className="absolute inset-0 h-full w-full bg-[#171a1f] object-contain"
               />
 
             </div>
 
             {otherImages.length > 0 && (
-              <div className="grid grid-cols-3 gap-4 mt-5">
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
 
                 {otherImages.map((img, index) => (
-                  <img
-                    key={index}
-                    src={img.startsWith("http") ? img : `${ImgUrl}front_image/${img}`}
-                    alt=""
-                    className="rounded-2xl h-32 w-full object-cover border shadow hover:scale-105 duration-300 cursor-pointer"
-                  />
+                  <div key={`${img}-${index}`} className="aspect-[4/3] overflow-hidden rounded-2xl border bg-[#171a1f] shadow">
+                    <PropertyMedia
+                      src={mediaPath(img)}
+                      alt={`${Main.name} image ${index + 2}`}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
                 ))}
 
               </div>
+            )}
+
+            {Main.property_video && (
+              <section className="mt-5 overflow-hidden rounded-2xl border bg-white shadow-xl">
+                <h2 className="px-4 pt-4 font-semibold text-gray-900">Property video</h2>
+                <video src={Main.property_video} controls playsInline preload="metadata" className="mt-3 aspect-video w-full bg-black object-contain" aria-label={`${Main.name} property video`} />
+              </section>
             )}
 
           </div>
@@ -233,11 +234,6 @@ export default function OwnerView({ Property }) {
 
               <div className="grid md:grid-cols-2 gap-5">
 
-                <div>
-                  <p className="text-gray-500">Owner</p>
-                  <h4 className="font-semibold">{Main.owner}</h4>
-                </div>
-
                 {/* <div>
                   <p className="text-gray-500">Agent</p>
                   <h4 className="font-semibold">{Main.agent}</h4>
@@ -257,20 +253,13 @@ export default function OwnerView({ Property }) {
 
             </div>
 
-            {/* Delete */}
-
             <div className="mt-10">
-
-              <button
-                onClick={handleDelete}
-                className="flex items-center justify-center gap-3 w-full md:w-auto bg-red-600 hover:bg-red-700 text-white px-10 py-4 rounded-2xl text-lg font-semibold shadow-xl duration-300"
+              <Link
+                href={`/property_owner/main/${encodeURIComponent(decodeURIComponent(email || ""))}`}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#b99a5a] px-6 py-3 font-bold text-slate-950 transition hover:bg-[#dfc98f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f7138]"
               >
-                <Trash2 size={22} />
-
-                Delete Property
-
-              </button>
-
+                Back to my dashboard
+              </Link>
             </div>
 
           </div>
